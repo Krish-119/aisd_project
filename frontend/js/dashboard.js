@@ -1,0 +1,343 @@
+/**
+ * Real-Time Dashboard Client Application
+ * Communicates with FastAPI backend to stream live consumption, forecasts, anomalies, and optimization results.
+ */
+
+const API_BASE = window.location.origin + "/api/v1";
+let currentZoneId = "ZONE_EAST_01";
+let autoRefreshTimer = null;
+let isOptimizationRunning = false;
+
+// Color palette matching dark theme
+const PLOT_THEME = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#94a3b8', family: 'Segoe UI, sans-serif' },
+    margin: { l: 50, r: 20, t: 30, b: 40 },
+    xaxis: { gridcolor: '#334155', zerolinecolor: '#334155' },
+    yaxis: { gridcolor: '#334155', zerolinecolor: '#334155' }
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+    initDashboard();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    document.getElementById("btnRunOptimization").addEventListener("click", triggerOptimization);
+    document.getElementById("btnRefreshNow").addEventListener("click", fetchDashboardData);
+    
+    const autoRefreshSwitch = document.getElementById("autoRefreshSwitch");
+    autoRefreshSwitch.addEventListener("change", (e) => {
+        if (e.target.checked) {
+            startAutoRefresh();
+        } else {
+            stopAutoRefresh();
+        }
+    });
+}
+
+function initDashboard() {
+    fetchDashboardData();
+    startAutoRefresh();
+}
+
+function startAutoRefresh() {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+    autoRefreshTimer = setInterval(fetchDashboardData, 3000);
+}
+
+function stopAutoRefresh() {
+    if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+    }
+}
+
+async function fetchDashboardData() {
+    try {
+        const response = await fetch(`${API_BASE}/dashboard/summary?zone_id=${currentZoneId}`);
+        if (!response.ok) {
+            throw new Error(`Server returned HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        updateOverviewCards(data);
+        renderForecastChart(data);
+        renderOptimizationChart(data.latest_optimization, data.grid_status.grid_capacity_kw);
+        renderAnomaliesTable(data.recent_anomalies);
+        renderGridStatusBanner(data.grid_status);
+        document.getElementById("connectionStatus").innerHTML = '<span class="pulse-dot"></span> LIVE CONNECTED';
+    } catch (err) {
+        console.error("Dashboard data fetch failed:", err);
+        document.getElementById("connectionStatus").innerHTML = '<span class="text-danger">⚠️ Offline / Connecting...</span>';
+    }
+}
+
+function updateOverviewCards(data) {
+    const reading = data.latest_reading;
+    const grid = data.grid_status;
+
+    // 1. Current Consumption
+    if (reading) {
+        document.getElementById("valCurrentDemand").innerText = reading.consumption_kw.toFixed(1);
+        document.getElementById("subCurrentDemand").innerText = `Voltage: ${reading.voltage_v || 230} V | PF: ${reading.power_factor || 0.95}`;
+    }
+
+    // 2. Forecast Peak
+    document.getElementById("valForecastPeak").innerText = grid.forecast_peak_kw.toFixed(1);
+    document.getElementById("subForecastPeak").innerText = `Peak Utilization: ${grid.forecast_utilization_pct.toFixed(1)}%`;
+
+    // 3. Grid Capacity
+    document.getElementById("valGridCapacity").innerText = grid.grid_capacity_kw.toFixed(1);
+    document.getElementById("subGridCapacity").innerText = `Remaining Margin: ${grid.remaining_capacity_kw.toFixed(1)} kW`;
+
+    // 4. Renewable Generation
+    document.getElementById("valSolarGen").innerText = grid.renewable_generation_kw.toFixed(1);
+    document.getElementById("subSolarGen").innerText = `Net Grid Load: ${grid.current_net_load_kw.toFixed(1)} kW`;
+
+    // 5. Anomalies
+    document.getElementById("valAnomaliesCount").innerText = data.total_anomalies_detected;
+    document.getElementById("subAnomaliesCount").innerText = reading && reading.is_anomaly ? "🚨 Active Anomaly in progress" : "No active alert";
+
+    // 6. Status Badge
+    const statusElem = document.getElementById("gridStatusBadge");
+    statusElem.innerText = grid.status.replace(/_/g, " ");
+    statusElem.className = "status-badge " + (
+        grid.status === "NORMAL" ? "badge-normal" :
+        grid.status === "CAUTION_HIGH_DEMAND" ? "badge-warning" : "badge-critical"
+    );
+}
+
+function renderGridStatusBanner(grid) {
+    const bannerElem = document.getElementById("gridAlertBanner");
+    if (grid.overload_warning) {
+        bannerElem.style.display = "block";
+        bannerElem.className = "alert alert-danger alert-banner";
+        bannerElem.innerHTML = `<strong>⚠️ GRID OVERLOAD WARNING:</strong> ${grid.message}`;
+    } else if (grid.status === "CAUTION_HIGH_DEMAND") {
+        bannerElem.style.display = "block";
+        bannerElem.className = "alert alert-warning alert-banner";
+        bannerElem.innerHTML = `<strong>⚡ NOTICE:</strong> ${grid.message}`;
+    } else {
+        bannerElem.style.display = "none";
+    }
+}
+
+function renderForecastChart(data) {
+    const history = data.recent_consumption_history || [];
+    const forecasts = data.upcoming_forecasts || [];
+
+    const histX = history.map(r => r.timestamp);
+    const histY = history.map(r => r.consumption_kw);
+
+    const foreX = forecasts.map(f => f.timestamp);
+    const foreY = forecasts.map(f => f.predicted_demand_kw);
+    const upperY = forecasts.map(f => f.upper_bound_kw);
+    const lowerY = forecasts.map(f => f.lower_bound_kw);
+
+    // 1. Historical Actual Trace
+    const traceHistory = {
+        x: histX,
+        y: histY,
+        name: 'Actual Consumption (kW)',
+        type: 'scatter',
+        mode: 'lines+markers',
+        line: { color: '#38bdf8', width: 2.5 },
+        marker: { size: 4 }
+    };
+
+    // 2. Upper Bound
+    const traceUpper = {
+        x: foreX,
+        y: upperY,
+        name: 'Upper Bound (95%)',
+        type: 'scatter',
+        mode: 'lines',
+        line: { color: 'rgba(168, 85, 247, 0.2)', width: 0 },
+        showlegend: false
+    };
+
+    // 3. Lower Bound (fills area to upper)
+    const traceLower = {
+        x: foreX,
+        y: lowerY,
+        name: 'Uncertainty Interval',
+        type: 'scatter',
+        mode: 'lines',
+        fill: 'tonexty',
+        fillcolor: 'rgba(168, 85, 247, 0.15)',
+        line: { color: 'rgba(168, 85, 247, 0.2)', width: 0 }
+    };
+
+    // 4. Forecast Mean Line
+    const traceForecast = {
+        x: foreX,
+        y: foreY,
+        name: 'XGBoost 24h Forecast (kW)',
+        type: 'scatter',
+        mode: 'lines+markers',
+        line: { color: '#a855f7', width: 2.5, dash: 'dash' },
+        marker: { size: 5 }
+    };
+
+    const layout = {
+        ...PLOT_THEME,
+        title: false,
+        height: 340,
+        legend: { orientation: 'h', y: -0.2, x: 0.1 },
+        yaxis: { ...PLOT_THEME.yaxis, title: 'Power Demand (kW)' },
+        xaxis: { ...PLOT_THEME.xaxis, title: 'Time' }
+    };
+
+    Plotly.react('chartDemandForecast', [traceHistory, traceUpper, traceLower, traceForecast], layout, { responsive: true, displayModeBar: false });
+}
+
+function renderOptimizationChart(opt, capacityKw) {
+    if (!opt || !opt.original_load_curve) return;
+
+    const hours = Array.from({ length: opt.original_load_curve.length }, (_, i) => `Hour ${i}:00`);
+
+    // 1. Original Unoptimized Curve
+    const traceOriginal = {
+        x: hours,
+        y: opt.original_load_curve,
+        name: 'Original Demand Profile',
+        type: 'scatter',
+        mode: 'lines+markers',
+        line: { color: '#f43f5e', width: 2.5, dash: 'dot' },
+        marker: { size: 4 }
+    };
+
+    // 2. PuLP Optimized Curve
+    const traceOptimized = {
+        x: hours,
+        y: opt.optimized_load_curve,
+        name: 'PuLP Optimized Profile (Peak-Shaved)',
+        type: 'scatter',
+        mode: 'lines+markers',
+        line: { color: '#10b981', width: 3 },
+        marker: { size: 5 }
+    };
+
+    // 3. Transformer Capacity Threshold Line
+    const traceCapacity = {
+        x: hours,
+        y: Array(hours.length).fill(capacityKw || 600.0),
+        name: 'Transformer Rated Capacity',
+        type: 'scatter',
+        mode: 'lines',
+        line: { color: '#f59e0b', width: 2, dash: 'dash' }
+    };
+
+    const layout = {
+        ...PLOT_THEME,
+        height: 340,
+        legend: { orientation: 'h', y: -0.2, x: 0.1 },
+        yaxis: { ...PLOT_THEME.yaxis, title: 'Demand (kW)' },
+        xaxis: { ...PLOT_THEME.xaxis, title: 'Schedule Horizon' }
+    };
+
+    Plotly.react('chartOptimizationComparison', [traceOriginal, traceOptimized, traceCapacity], layout, { responsive: true, displayModeBar: false });
+
+    // Update optimization stat labels
+    document.getElementById("optOriginalPeak").innerText = `${opt.original_peak_kw.toFixed(1)} kW`;
+    document.getElementById("optOptimizedPeak").innerText = `${opt.optimized_peak_kw.toFixed(1)} kW`;
+    document.getElementById("optPeakReduction").innerText = `${opt.peak_reduction_kw.toFixed(1)} kW (${opt.peak_reduction_pct.toFixed(1)}%)`;
+    document.getElementById("optCostSavings").innerText = `$${(opt.cost_savings_usd || 0).toFixed(2)} (${(opt.cost_savings_pct || 0).toFixed(1)}%)`;
+    
+    const badgeFeasible = document.getElementById("optFeasibilityBadge");
+    if (opt.is_feasible) {
+        badgeFeasible.innerText = "OPTIMAL & FEASIBLE";
+        badgeFeasible.className = "badge bg-success";
+    } else {
+        badgeFeasible.innerText = "INFEASIBLE CAPACITY";
+        badgeFeasible.className = "badge bg-danger";
+    }
+
+    renderRescheduledDevicesTable(opt.rescheduled_devices || []);
+}
+
+function renderRescheduledDevicesTable(devices) {
+    const tbody = document.getElementById("tableRescheduledDevices");
+    if (!devices || devices.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No flexible devices scheduled yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = devices.map(d => {
+        const origStr = d.original_hours.map(h => `${h}:00`).join(", ");
+        const optStr = d.optimized_hours.map(h => `${h}:00`).join(", ");
+        const badge = d.is_shifted
+            ? '<span class="badge bg-primary">Shifted to Valley</span>'
+            : '<span class="badge bg-secondary">Unchanged</span>';
+
+        return `
+            <tr>
+                <td><strong>${d.name}</strong></td>
+                <td>${d.power_kw.toFixed(1)} kW</td>
+                <td><small class="text-muted">${origStr || 'N/A'}</small></td>
+                <td><small class="text-info">${optStr || 'N/A'}</small></td>
+                <td>${badge}</td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function renderAnomaliesTable(anomalies) {
+    const tbody = document.getElementById("tableAnomalies");
+    if (!anomalies || anomalies.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No abnormal readings recorded. Grid operating normally.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = anomalies.map(a => {
+        const dt = new Date(a.timestamp);
+        const timeStr = dt.toLocaleTimeString();
+        const badgeClass = a.severity === "HIGH" ? "badge bg-danger" : a.severity === "MEDIUM" ? "badge bg-warning text-dark" : "badge bg-info";
+
+        return `
+            <tr>
+                <td><small class="text-muted">${timeStr}</small></td>
+                <td><strong>${a.consumption_kw.toFixed(1)} kW</strong></td>
+                <td>${a.anomaly_score.toFixed(2)}</td>
+                <td><span class="${badgeClass}">${a.severity}</span></td>
+                <td><small>${a.details || 'Out-of-pattern consumption'}</small></td>
+            </tr>
+        `;
+    }).join("");
+}
+
+async function triggerOptimization() {
+    if (isOptimizationRunning) return;
+    const btn = document.getElementById("btnRunOptimization");
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Solving PuLP MILP...';
+    btn.disabled = true;
+    isOptimizationRunning = true;
+
+    try {
+        const response = await fetch(`${API_BASE}/optimization/run`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                zone_id: currentZoneId,
+                horizon_hours: 24,
+                grid_capacity_kw: 600.0,
+                use_time_of_use_rates: true
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error(`Optimization error HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+        renderOptimizationChart(result, 600.0);
+        await fetchDashboardData();
+    } catch (err) {
+        alert("Failed to run optimization: " + err.message);
+    } finally {
+        btn.innerHTML = '⚡ Run Load Optimization';
+        btn.disabled = false;
+        isOptimizationRunning = false;
+    }
+}

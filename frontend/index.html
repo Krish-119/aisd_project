@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Energy Grid Forecasting & Load Optimization System</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Stylesheet -->
+    <link href="/static/css/styles.css" rel="stylesheet">
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+</head>
+<body>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark border-bottom border-secondary mb-4 px-3" style="background-color: #1e293b;">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+                <i class="fa-solid fa-bolt-lightning text-warning"></i>
+                <span>Intelligent Energy Grid</span>
+                <span class="brand-badge">CAPSTONE v1.0</span>
+            </a>
+            <div class="d-flex align-items-center gap-3">
+                <span id="connectionStatus" class="small text-secondary"><span class="pulse-dot"></span> CONNECTING...</span>
+                <div class="form-check form-switch text-secondary small">
+                    <input class="form-check-input" type="checkbox" id="autoRefreshSwitch" checked>
+                    <label class="form-check-label" for="autoRefreshSwitch">Auto-Refresh (3s)</label>
+                </div>
+                <button id="btnRefreshNow" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+
+        <!-- Grid Status Alert Banner (Shown dynamically when warnings occur) -->
+        <div id="gridAlertBanner" class="alert-banner" style="display: none;"></div>
+
+        <!-- Section A: Overview KPI Cards -->
+        <div class="row g-3 mb-4">
+            <!-- Current Demand -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Current Load</span>
+                        <i class="fa-solid fa-chart-line text-info"></i>
+                    </div>
+                    <div class="metric-value text-info">
+                        <span id="valCurrentDemand">--</span><span class="metric-unit">kW</span>
+                    </div>
+                    <div id="subCurrentDemand" class="metric-subtitle">Streaming live</div>
+                </div>
+            </div>
+
+            <!-- Forecast Peak Demand -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Forecast Peak (24h)</span>
+                        <i class="fa-solid fa-wand-magic-sparkles text-purple" style="color: #c084fc;"></i>
+                    </div>
+                    <div class="metric-value" style="color: #c084fc;">
+                        <span id="valForecastPeak">--</span><span class="metric-unit">kW</span>
+                    </div>
+                    <div id="subForecastPeak" class="metric-subtitle">XGBoost Horizon</div>
+                </div>
+            </div>
+
+            <!-- Grid Transformer Capacity -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Transformer Capacity</span>
+                        <i class="fa-solid fa-tower-broadcast text-warning"></i>
+                    </div>
+                    <div class="metric-value text-warning">
+                        <span id="valGridCapacity">--</span><span class="metric-unit">kW</span>
+                    </div>
+                    <div id="subGridCapacity" class="metric-subtitle">Rated Limit</div>
+                </div>
+            </div>
+
+            <!-- Solar / Renewable Output -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Renewable (Solar PV)</span>
+                        <i class="fa-solid fa-solar-panel text-success"></i>
+                    </div>
+                    <div class="metric-value text-success">
+                        <span id="valSolarGen">--</span><span class="metric-unit">kW</span>
+                    </div>
+                    <div id="subSolarGen" class="metric-subtitle">Offsetting Gross Load</div>
+                </div>
+            </div>
+
+            <!-- Detected Anomalies -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Anomalies Flagged</span>
+                        <i class="fa-solid fa-triangle-exclamation text-danger"></i>
+                    </div>
+                    <div class="metric-value text-danger">
+                        <span id="valAnomaliesCount">0</span>
+                    </div>
+                    <div id="subAnomaliesCount" class="metric-subtitle">Isolation Forest</div>
+                </div>
+            </div>
+
+            <!-- Grid Operational Status -->
+            <div class="col-xl-2 col-md-4 col-sm-6">
+                <div class="metric-card">
+                    <div class="metric-title">
+                        <span>Substation Status</span>
+                        <i class="fa-solid fa-shield-halved text-primary"></i>
+                    </div>
+                    <div class="mt-2">
+                        <span id="gridStatusBadge" class="status-badge badge-normal">NORMAL</span>
+                    </div>
+                    <div class="metric-subtitle mt-2">Zone: ZONE_EAST_01</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section B & C: Demand Time-Series and Machine Learning Forecast -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-12">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <i class="fa-solid fa-chart-area text-info me-2"></i>
+                            <span>Real-Time Electricity Consumption & XGBoost 24-Hour Forecast</span>
+                        </div>
+                        <small class="text-secondary">Historical actuals vs ML multi-step autoregressive projection</small>
+                    </div>
+                    <div class="card-body">
+                        <div id="chartDemandForecast" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section E & F: PuLP Constrained Optimization Engine -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <i class="fa-solid fa-sliders text-success me-2"></i>
+                            <span>PuLP Constrained Load Optimization: Peak Shaving & Time-of-Use Scheduling</span>
+                        </div>
+                        <button id="btnRunOptimization" class="btn btn-accent btn-sm">
+                            <i class="fa-solid fa-bolt me-1"></i> Run Load Optimization
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="chartOptimizationComparison" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optimization Metrics & Results -->
+            <div class="col-lg-4">
+                <div class="dashboard-card h-100">
+                    <div class="card-header">
+                        <i class="fa-solid fa-calculator text-warning me-2"></i>
+                        <span>Optimization Summary</span>
+                    </div>
+                    <div class="card-body d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                                <span class="text-secondary">Solver Status:</span>
+                                <span id="optFeasibilityBadge" class="badge bg-success">OPTIMAL</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                                <span class="text-secondary">Original Peak Demand:</span>
+                                <strong id="optOriginalPeak" class="text-danger">-- kW</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                                <span class="text-secondary">Optimized Peak Demand:</span>
+                                <strong id="optOptimizedPeak" class="text-success">-- kW</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                                <span class="text-secondary">Peak Demand Shaved:</span>
+                                <strong id="optPeakReduction" class="text-info">-- kW (--%)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+                                <span class="text-secondary">Electricity Cost Savings:</span>
+                                <strong id="optCostSavings" class="text-warning">--</strong>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-dark border-secondary mt-3 p-2 small">
+                            <i class="fa-solid fa-circle-info text-info me-1"></i>
+                            <strong>Decision Support:</strong> Flexible loads (EV Fleet, Battery Storage, Reservoir Pump) are autonomously shifted away from 16:00-20:00 peak hours into night valley hours without breaching user deadlines.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section D: Rescheduled Devices & Anomaly Tables -->
+        <div class="row g-4 mb-4">
+            <!-- Rescheduled Flexible Devices Table -->
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <i class="fa-solid fa-list-check text-info me-2"></i>
+                            <span>Flexible Loads Schedule Breakdown</span>
+                        </div>
+                        <span class="badge bg-primary">PuLP Constraints</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Device / Load</th>
+                                        <th>Power</th>
+                                        <th>Original Hours</th>
+                                        <th>Optimized Hours</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableRescheduledDevices">
+                                    <tr><td colspan="5" class="text-center text-muted py-3">Loading schedule...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Anomaly Detection Table -->
+            <div class="col-lg-6">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div>
+                            <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
+                            <span>Unusual Consumption & Anomaly Feed</span>
+                        </div>
+                        <span class="badge bg-secondary">Scikit-Learn Isolation Forest</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-custom table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Reading</th>
+                                        <th>Score</th>
+                                        <th>Severity</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableAnomalies">
+                                    <tr><td colspan="5" class="text-center text-muted py-3">No anomalies detected.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-secondary small py-3 border-top border-secondary">
+            Intelligent Energy Grid Demand Forecasting and Load Optimization System &bull; College Capstone Project
+        </footer>
+
+    </div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Application JS -->
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

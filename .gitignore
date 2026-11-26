@@ -1,0 +1,33 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+energy_grid.db
+*.log
+
+# Environment variables
+.env
+
+# Model artifacts (keep dir, gitignore temporary weights if large)
+# artifacts/*.joblib
+
+# OS generated
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/

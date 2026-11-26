@@ -1,0 +1,62 @@
+{
+  "model_type": "XGBoostRegressor",
+  "dataset_records_used": 50000,
+  "train_samples": 39865,
+  "test_samples": 9967,
+  "metrics": {
+    "mae": 2.903,
+    "rmse": 3.883,
+    "r2": 0.9963,
+    "mape_pct": 0.91
+  },
+  "baseline_metrics": {
+    "mae": 10.863,
+    "rmse": 13.698,
+    "r2": 0.9544,
+    "mape_pct": 3.46
+  },
+  "feature_columns": [
+    "hour",
+    "dayofweek",
+    "month",
+    "quarter",
+    "is_weekend",
+    "sin_hour",
+    "cos_hour",
+    "sin_month",
+    "cos_month",
+    "lag_1",
+    "lag_2",
+    "lag_24",
+    "lag_168",
+    "rolling_mean_6",
+    "rolling_std_6",
+    "rolling_mean_24",
+    "rolling_std_24"
+  ],
+  "feature_importances": {
+    "lag_1": 0.6545,
+    "lag_2": 0.1312,
+    "lag_24": 0.0981,
+    "cos_hour": 0.0398,
+    "lag_168": 0.017,
+    "hour": 0.0116,
+    "is_weekend": 0.009,
+    "sin_hour": 0.0069,
+    "rolling_mean_24": 0.0063,
+    "rolling_mean_6": 0.0049,
+    "dayofweek": 0.0044,
+    "rolling_std_24": 0.0042,
+    "rolling_std_6": 0.0036,
+    "cos_month": 0.0029,
+    "quarter": 0.0023,
+    "month": 0.002,
+    "sin_month": 0.0012
+  },
+  "training_params": {
+    "n_estimators": 150,
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "random_state": 42
+  }
+}

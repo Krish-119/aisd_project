@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tab-btn { transition: all 0.2s; }
+    .tab-btn.active { background: var(--primary); color: var(--primary-foreground); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .flow-arrow { color: var(--primary); font-size: 1.5rem; line-height: 1; }
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: var(--card);
+    }
+    .highlight-box {
+      border: 2px solid var(--primary);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      background: var(--card);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: var(--foreground);
+    }
+    .metric-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-size: 0.8rem;
+    }
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+    .tech-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      margin: 2px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] p-4" style="min-height:100vh;">
+
+  <!-- Header -->
+  <div class="max-w-4xl mx-auto">
+    <div class="highlight-box mb-5">
+      <div class="flex items-start gap-3">
+        <div class="text-3xl">⚡</div>
+        <div>
+          <h1 class="text-xl font-bold text-[var(--foreground)]">Intelligent Energy Grid — Full Project Explanation</h1>
+          <p class="text-[var(--muted-foreground)] text-sm mt-1">Click each tab to understand every part of the system, from data to dashboard.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab buttons -->
+    <div class="flex flex-wrap gap-2 mb-5">
+      <button onclick="showTab('overview')" class="tab-btn active px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🗺️ Overview</button>
+      <button onclick="showTab('data')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">📊 Data</button>
+      <button onclick="showTab('ml')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🤖 AI Models</button>
+      <button onclick="showTab('optimizer')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🔧 Optimizer</button>
+      <button onclick="showTab('backend')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🖥️ Backend</button>
+      <button onclick="showTab('frontend')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🌐 Dashboard</button>
+      <button onclick="showTab('tests')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">✅ Tests</button>
+      <button onclick="showTab('flow')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🔄 Data Flow</button>
+    </div>
+
+    <!-- ===================== OVERVIEW TAB ===================== -->
+    <div id="tab-overview" class="tab-content active">
+      <div class="box mb-4">
+        <h2 class="font-bold text-base mb-1">What problem does this project solve?</h2>
+        <p class="text-[var(--muted-foreground)] text-sm">Electricity demand changes every hour. If a power grid is overloaded, it can fail. If we can <strong>predict future demand</strong>, <strong>detect abnormal spikes</strong>, and <strong>reschedule flexible devices</strong> to avoid peak hours — we save energy, money, and prevent outages.</p>
+      </div>
+
+      <h2 class="font-bold text-sm mb-3 text-[var(--muted-foreground)] uppercase tracking-wide">The 6 Main Capabilities</h2>
+      <div class="grid grid-cols-1 gap-3 mb-5">
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">📡</span>
+          <div>
+            <div class="font-semibold text-sm">1. Live Meter Reading Ingestion</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">A simulator sends fake electricity readings every 2 seconds to the system. In real life, a smart meter would send real data.</div>
+          </div>
+        </div>
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">🔮</span>
+          <div>
+            <div class="font-semibold text-sm">2. 24-Hour Demand Forecasting</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">XGBoost (a machine learning model) predicts how much electricity will be consumed for each of the next 24 hours.</div>
+          </div>
+        </div>
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">🚨</span>
+          <div>
+            <div class="font-semibold text-sm">3. Anomaly Detection</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">Isolation Forest flags unusual readings (e.g., a sudden spike to 896 kW when normal is ~300 kW). Could mean a fault or meter error.</div>
+          </div>
+        </div>
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">☀️</span>
+          <div>
+            <div class="font-semibold text-sm">4. Renewable Generation Estimation</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">Uses sun position (astronomy) to estimate how many kW the solar panels are producing right now. Reduces the net demand.</div>
+          </div>
+        </div>
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">⚖️</span>
+          <div>
+            <div class="font-semibold text-sm">5. Grid Capacity Monitoring</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">Compares real-time load + forecast against the grid's 600 kW limit. Warns if an overload is approaching.</div>
+          </div>
+        </div>
+        <div class="box flex gap-3 items-start">
+          <span class="text-2xl">🧩</span>
+          <div>
+            <div class="font-semibold text-sm">6. Load Optimization</div>
+            <div class="text-[var(--muted-foreground)] text-xs mt-0.5">PuLP (mathematical optimizer) reschedules flexible devices (EV chargers, pumps, HVAC) to off-peak hours — cutting peak demand by ~23%.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <h2 class="font-bold text-sm mb-2">Technology Stack at a glance</h2>
+        <div>
+          <span class="tech-tag">Python 3.14</span>
+          <span class="tech-tag">FastAPI</span>
+          <span class="tech-tag">XGBoost</span>
+          <span class="tech-tag">Scikit-learn</span>
+          <span class="tech-tag">PuLP</span>
+          <span class="tech-tag">SQLAlchemy</span>
+          <span class="tech-tag">SQLite</span>
+          <span class="tech-tag">Pandas</span>
+          <span class="tech-tag">NumPy</span>
+          <span class="tech-tag">Uvicorn</span>
+          <span class="tech-tag">Bootstrap 5</span>
+          <span class="tech-tag">Plotly.js</span>
+          <span class="tech-tag">Pytest</span>
+          <span class="tech-tag">Alembic</span>
+          <span class="tech-tag">Joblib</span>
+          <span class="tech-tag">HTTPX</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DATA TAB ===================== -->
+    <div id="tab-data" class="tab-content">
+      <div class="highlight-box mb-4">
+        <div class="font-bold mb-1">Real Historical Dataset: PJM PJME Hourly</div>
+        <p class="text-[var(--muted-foreground)] text-sm">PJM is a real US electricity grid operator (Pennsylvania–New Jersey–Maryland). Their SCADA system recorded hourly consumption data for 16 years.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="box text-center">
+          <div class="text-2xl font-bold" style="color:var(--primary)">145,362</div>
+          <div class="text-xs text-[var(--muted-foreground)]">hourly records</div>
+        </div>
+        <div class="box text-center">
+          <div class="text-2xl font-bold" style="color:var(--primary)">16 years</div>
+          <div class="text-xs text-[var(--muted-foreground)]">2002 – 2018</div>
+        </div>
+        <div class="box text-center">
+          <div class="text-2xl font-bold" style="color:var(--primary)">×0.01</div>
+          <div class="text-xs text-[var(--muted-foreground)]">scale factor (MW→kW)</div>
+        </div>
+        <div class="box text-center">
+          <div class="text-2xl font-bold" style="color:var(--primary)">~300 kW</div>
+          <div class="text-xs text-[var(--muted-foreground)]">average after scaling</div>
+        </div>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-2">Why scale by 0.01?</div>
+        <p class="text-[var(--muted-foreground)] text-sm">The raw PJM data is in megawatts (20,000–60,000 MW) — a huge multi-state grid. We multiplied by 0.01 to make it look like a university campus microgrid (~200–500 kW). The <strong>patterns are identical</strong>, only the size changes. The ML model learns the same time-of-day, weekly, seasonal patterns regardless.</p>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-3">17 Features Created from Raw Data</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div>
+            <div class="font-semibold text-[var(--muted-foreground)] mb-1">⏰ Time Features</div>
+            <ul class="space-y-1 text-[var(--muted-foreground)]">
+              <li>• hour (0–23)</li>
+              <li>• day_of_week (Mon–Sun)</li>
+              <li>• month (Jan–Dec)</li>
+              <li>• quarter (1–4)</li>
+              <li>• is_weekend (yes/no)</li>
+            </ul>
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--muted-foreground)] mb-1">🔁 Cyclical Encoding</div>
+            <ul class="space-y-1 text-[var(--muted-foreground)]">
+              <li>• sin_hour, cos_hour</li>
+              <li>• sin_month, cos_month</li>
+              <li class="text-xs italic">(avoids discontinuity at hour 0/23)</li>
+            </ul>
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--muted-foreground)] mb-1">🕐 Lag Features</div>
+            <ul class="space-y-1 text-[var(--muted-foreground)]">
+              <li>• lag_1 (1 hour ago)</li>
+              <li>• lag_2 (2 hours ago)</li>
+              <li>• lag_24 (yesterday same hour)</li>
+              <li>• lag_168 (last week same hour)</li>
+            </ul>
+          </div>
+          <div>
+            <div class="font-semibold text-[var(--muted-foreground)] mb-1">📉 Rolling Stats</div>
+            <ul class="space-y-1 text-[var(--muted-foreground)]">
+              <li>• rolling_mean_6 (6h avg)</li>
+              <li>• rolling_std_6 (6h spread)</li>
+              <li>• rolling_mean_24 (24h avg)</li>
+              <li>• rolling_std_24 (24h spread)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-bold text-sm mb-2">No Data Leakage</div>
+        <p class="text-[var(--muted-foreground)] text-sm">The dataset was split <strong>chronologically</strong>: first 80% for training, last 20% for testing. The model <strong>never saw future data</strong> during training — just like in real life.</p>
+        <div class="mt-2 flex gap-2">
+          <div class="flex-1 bg-[var(--accent)] rounded p-2 text-center text-xs font-semibold">Training Set<br/>39,865 hours</div>
+          <div class="w-1/4 rounded p-2 text-center text-xs font-semibold" style="background:var(--primary);color:var(--primary-foreground)">Test Set<br/>9,967 hours</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== ML TAB ===================== -->
+    <div id="tab-ml" class="tab-content">
+      <!-- Model 1 -->
+      <div class="highlight-box mb-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge">Model 1</span>
+          <span class="font-bold">XGBoost Demand Forecaster</span>
+        </div>
+        <p class="text-[var(--muted-foreground)] text-sm mb-3">XGBoost (Extreme Gradient Boosting) builds many decision trees one after another. Each new tree fixes the mistakes of the previous ones. The result is a very accurate predictor.</p>
+
+        <div class="font-semibold text-sm mb-2">Performance vs Naive Baseline</div>
+        <div class="overflow-x-auto">
+          <table class="text-xs w-full">
+            <thead>
+              <tr class="text-[var(--muted-foreground)]">
+                <th class="text-left pb-1">Metric</th>
+                <th class="text-right pb-1">XGBoost</th>
+                <th class="text-right pb-1">Naive</th>
+                <th class="text-right pb-1">Improvement</th>
+              </tr>
+            </thead>
+            <tbody class="space-y-1">
+              <tr>
+                <td class="py-0.5">MAE (kW)</td>
+                <td class="text-right font-bold" style="color:var(--primary)">2.90</td>
+                <td class="text-right text-[var(--muted-foreground)]">10.86</td>
+                <td class="text-right font-semibold">73% better</td>
+              </tr>
+              <tr>
+                <td class="py-0.5">RMSE (kW)</td>
+                <td class="text-right font-bold" style="color:var(--primary)">3.88</td>
+                <td class="text-right text-[var(--muted-foreground)]">13.70</td>
+                <td class="text-right font-semibold">72% better</td>
+              </tr>
+              <tr>
+                <td class="py-0.5">R² Score</td>
+                <td class="text-right font-bold" style="color:var(--primary)">0.9963</td>
+                <td class="text-right text-[var(--muted-foreground)]">0.9544</td>
+                <td class="text-right font-semibold">—</td>
+              </tr>
+              <tr>
+                <td class="py-0.5">MAPE</td>
+                <td class="text-right font-bold" style="color:var(--primary)">0.91%</td>
+                <td class="text-right text-[var(--muted-foreground)]">3.46%</td>
+                <td class="text-right font-semibold">74% better</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-3">
+          <div class="font-semibold text-xs mb-1">Top Feature Importances</div>
+          <div class="space-y-1">
+            <div>
+              <div class="flex justify-between text-xs mb-0.5"><span>lag_1 (last hour)</span><span class="font-bold">65.5%</span></div>
+              <div class="rounded-full h-2 bg-[var(--accent)]"><div class="rounded-full h-2" style="width:65.5%;background:var(--primary)"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-0.5"><span>lag_2 (2 hours ago)</span><span class="font-bold">13.1%</span></div>
+              <div class="rounded-full h-2 bg-[var(--accent)]"><div class="rounded-full h-2" style="width:13.1%;background:var(--primary)"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-0.5"><span>lag_24 (yesterday)</span><span class="font-bold">9.8%</span></div>
+              <div class="rounded-full h-2 bg-[var(--accent)]"><div class="rounded-full h-2" style="width:9.8%;background:var(--primary)"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-0.5"><span>cos_hour (time of day)</span><span class="font-bold">4.0%</span></div>
+              <div class="rounded-full h-2 bg-[var(--accent)]"><div class="rounded-full h-2" style="width:4%;background:var(--primary)"></div></div>
+            </div>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1 italic">The most important predictor is the previous hour's value — electricity is highly autocorrelated.</p>
+        </div>
+      </div>
+
+      <!-- Model 2 -->
+      <div class="box mb-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge">Model 2</span>
+          <span class="font-bold">Isolation Forest Anomaly Detector</span>
+        </div>
+        <p class="text-[var(--muted-foreground)] text-sm mb-2">Isolation Forest works by randomly splitting data. Normal readings need many splits to isolate. Anomalous readings are isolated very quickly (they are "far out" from the crowd).</p>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs mt-2">
+          <div class="box">
+            <div class="font-bold">40,000</div>
+            <div class="text-[var(--muted-foreground)]">training samples</div>
+          </div>
+          <div class="box">
+            <div class="font-bold">1.5%</div>
+            <div class="text-[var(--muted-foreground)]">contamination</div>
+          </div>
+          <div class="box">
+            <div class="font-bold">0.85</div>
+            <div class="text-[var(--muted-foreground)]">score for 896 kW</div>
+          </div>
+        </div>
+        <div class="mt-2 p-2 rounded-lg text-xs" style="background:var(--accent)">
+          <strong>Example:</strong> Normal grid runs at ~300 kW. If the meter suddenly sends 896 kW, the model flags it as <strong>HIGH severity anomaly</strong> — 12.3 standard deviations above the normal mean.
+        </div>
+      </div>
+
+      <!-- Model 3 -->
+      <div class="box">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="badge">Model 3</span>
+          <span class="font-bold">Solar Generation Estimator</span>
+        </div>
+        <p class="text-[var(--muted-foreground)] text-sm">Uses <strong>astronomy mathematics</strong> (sun altitude angle based on time + date) to estimate how much electricity the solar panels produce at any moment. No ML dataset needed. Peak capacity: <strong>120 kW</strong>. Output is 0 kW at night, peaks midday.</p>
+      </div>
+    </div>
+
+    <!-- ===================== OPTIMIZER TAB ===================== -->
+    <div id="tab-optimizer" class="tab-content">
+      <div class="highlight-box mb-4">
+        <div class="font-bold mb-1">PuLP — Mixed Integer Linear Programming (MILP)</div>
+        <p class="text-[var(--muted-foreground)] text-sm">Mathematical optimization that finds the <em>best possible</em> schedule for flexible devices — not by trial and error, but by solving a mathematical equation.</p>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-2">The 3-Part Optimization Problem</div>
+        <div class="space-y-3">
+          <div class="flex gap-3 items-start">
+            <div class="step-num">1</div>
+            <div>
+              <div class="font-semibold text-sm">Objective (what to minimize)</div>
+              <div class="text-[var(--muted-foreground)] text-xs">Minimize the peak electricity demand over 24 hours. Lower peak = lower electricity tariff cost.</div>
+            </div>
+          </div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">2</div>
+            <div>
+              <div class="font-semibold text-sm">Variables (what we can control)</div>
+              <div class="text-[var(--muted-foreground)] text-xs">For each flexible device × each hour → binary ON/OFF decision. E.g., "Should the EV charger run at 2 AM? Yes or No."</div>
+            </div>
+          </div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">3</div>
+            <div>
+              <div class="font-semibold text-sm">Constraints (rules we can't break)</div>
+              <div class="text-[var(--muted-foreground)] text-xs">
+                • Fixed loads (e.g., hospital) always ON<br/>
+                • Each device must complete its required hours<br/>
+                • Total load must stay under 600 kW at all times
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-3">Sample Result</div>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div class="box text-center">
+            <div class="text-xs text-[var(--muted-foreground)]">Before Optimization</div>
+            <div class="text-2xl font-bold mt-1">780 kW</div>
+            <div class="text-xs text-[var(--muted-foreground)]">peak demand</div>
+          </div>
+          <div class="box text-center" style="border-color:var(--primary)">
+            <div class="text-xs text-[var(--muted-foreground)]">After Optimization</div>
+            <div class="text-2xl font-bold mt-1" style="color:var(--primary)">597 kW</div>
+            <div class="text-xs text-[var(--muted-foreground)]">peak demand</div>
+          </div>
+        </div>
+        <div class="flex gap-3 text-center text-xs">
+          <div class="flex-1 box"><div class="font-bold" style="color:var(--primary)">−23.5%</div><div class="text-[var(--muted-foreground)]">peak reduction</div></div>
+          <div class="flex-1 box"><div class="font-bold" style="color:var(--primary)">$81.70</div><div class="text-[var(--muted-foreground)]">cost saved</div></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-bold text-sm mb-2">Devices Managed</div>
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between items-center">
+            <div><span class="font-semibold">🏥 Critical Baseload (120 kW)</span></div>
+            <span class="badge">Fixed — always ON</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <div><span class="font-semibold">🚌 EV Charging Fleet (80 kW)</span></div>
+            <span class="badge">Flexible — shifted to night</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <div><span class="font-semibold">💧 Water Pump (50 kW)</span></div>
+            <span class="badge">Flexible — shifted to night</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <div><span class="font-semibold">❄️ HVAC Thermal Storage (60 kW)</span></div>
+            <span class="badge">Flexible — shifted to night</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <div><span class="font-semibold">🔋 Battery Storage (40 kW)</span></div>
+            <span class="badge">Flexible — charges off-peak</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== BACKEND TAB ===================== -->
+    <div id="tab-backend" class="tab-content">
+      <div class="box mb-4">
+        <div class="font-bold mb-1">FastAPI + SQLAlchemy + SQLite</div>
+        <p class="text-[var(--muted-foreground)] text-sm">The backend is a REST API built with FastAPI. It receives readings, runs AI models, stores everything in a database, and serves the dashboard HTML.</p>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-3">13 API Endpoints (8 routers)</div>
+        <div class="space-y-1.5 text-xs">
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/health</span>
+            <span class="text-[var(--muted-foreground)]">— Is the server alive?</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-blue-500 w-12">POST</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/energy/consumption</span>
+            <span class="text-[var(--muted-foreground)]">— Receive a new meter reading</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/energy/consumption</span>
+            <span class="text-[var(--muted-foreground)]">— List recent readings</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/forecast/{zone_id}</span>
+            <span class="text-[var(--muted-foreground)]">— Get 24h forecast</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-blue-500 w-12">POST</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/forecast/run</span>
+            <span class="text-[var(--muted-foreground)]">— Trigger new forecast</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/anomalies</span>
+            <span class="text-[var(--muted-foreground)]">— List all anomalies</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-blue-500 w-12">POST</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/anomalies/check</span>
+            <span class="text-[var(--muted-foreground)]">— Check a single value</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/grid/status</span>
+            <span class="text-[var(--muted-foreground)]">— Real-time grid analysis</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-blue-500 w-12">POST</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/optimization/run</span>
+            <span class="text-[var(--muted-foreground)]">— Run PuLP optimizer</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/renewable/forecast</span>
+            <span class="text-[var(--muted-foreground)]">— Solar 24h estimate</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="font-mono font-bold text-green-500 w-12">GET</span>
+            <span class="font-mono text-[var(--muted-foreground)]">/api/v1/dashboard/summary</span>
+            <span class="text-[var(--muted-foreground)]">— Everything in one call</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-2">Database — 6 Tables</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="box"><span class="font-mono font-bold">zones</span><br/><span class="text-[var(--muted-foreground)]">Substation zones</span></div>
+          <div class="box"><span class="font-mono font-bold">energy_consumption</span><br/><span class="text-[var(--muted-foreground)]">All meter readings</span></div>
+          <div class="box"><span class="font-mono font-bold">predictions</span><br/><span class="text-[var(--muted-foreground)]">Forecasted values</span></div>
+          <div class="box"><span class="font-mono font-bold">anomalies</span><br/><span class="text-[var(--muted-foreground)]">Flagged readings</span></div>
+          <div class="box"><span class="font-mono font-bold">load_devices</span><br/><span class="text-[var(--muted-foreground)]">Flexible devices</span></div>
+          <div class="box"><span class="font-mono font-bold">optimization_results</span><br/><span class="text-[var(--muted-foreground)]">MILP schedules</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-bold text-sm mb-1">Architecture Pattern</div>
+        <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+          <div>📥 <strong>Router</strong> — receives HTTP request, validates input (Pydantic)</div>
+          <div>🔧 <strong>Service</strong> — applies business logic (grid analysis)</div>
+          <div>🗄️ <strong>Repository</strong> — reads/writes database (SQLAlchemy)</div>
+          <div>🤖 <strong>ML Module</strong> — runs inference on trained model</div>
+          <div>📤 <strong>Schema</strong> — formats the JSON response (Pydantic)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== FRONTEND TAB ===================== -->
+    <div id="tab-frontend" class="tab-content">
+      <div class="box mb-4">
+        <div class="font-bold mb-1">Bootstrap 5 + Plotly.js Dashboard</div>
+        <p class="text-[var(--muted-foreground)] text-sm">A single HTML page served by FastAPI at <code class="text-xs bg-[var(--accent)] px-1 rounded">http://127.0.0.1:8000</code>. It polls the backend every 3 seconds and updates all charts automatically — no page refresh needed.</p>
+      </div>
+
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-3">Dashboard Panels</div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div class="box">
+            <div class="font-semibold mb-0.5">⚡ Current Load</div>
+            <div class="text-[var(--muted-foreground)]">Latest kW reading from the meter</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">📊 Grid Utilization</div>
+            <div class="text-[var(--muted-foreground)]">% of 600 kW capacity in use</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">☀️ Solar Generation</div>
+            <div class="text-[var(--muted-foreground)]">Estimated PV output right now</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">🔌 Net Demand</div>
+            <div class="text-[var(--muted-foreground)]">Load minus solar (actual grid pull)</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">📈 Consumption History</div>
+            <div class="text-[var(--muted-foreground)]">Last 100 readings plotted as a line chart</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">🔮 24h Forecast</div>
+            <div class="text-[var(--muted-foreground)]">XGBoost predictions with confidence band</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">🚨 Anomaly Log</div>
+            <div class="text-[var(--muted-foreground)]">Table of flagged readings with severity</div>
+          </div>
+          <div class="box">
+            <div class="font-semibold mb-0.5">🧩 Optimization</div>
+            <div class="text-[var(--muted-foreground)]">Click button → see MILP schedule result</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-bold text-sm mb-2">Simulator — Smart Meter (Simulated)</div>
+        <p class="text-[var(--muted-foreground)] text-sm mb-2">The <code class="text-xs bg-[var(--accent)] px-1 rounded">simulator/smart_meter.py</code> script mathematically generates realistic power readings using a diurnal (day/night) curve with random noise, and sends them via HTTP POST every 2 seconds. <strong>These are NOT real meter readings.</strong></p>
+        <div class="p-2 rounded text-xs font-mono" style="background:var(--accent)">
+          ~220 kW at 3 AM (overnight low)<br/>
+          ~350 kW at 10 AM (business hours)<br/>
+          ~430 kW at 7 PM (evening domestic peak)<br/>
+          ~896 kW every 10 readings (injected test anomaly)
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== TESTS TAB ===================== -->
+    <div id="tab-tests" class="tab-content">
+      <div class="highlight-box mb-4">
+        <div class="text-2xl font-bold" style="color:var(--primary)">21 / 21 Tests Passing</div>
+        <div class="text-[var(--muted-foreground)] text-sm">All tests run in ~2.3 seconds. Zero failures.</div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_preprocessing.py</span>
+            <span class="badge">3 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ Feature names are correct (all 17 present)</li>
+            <li>✅ Chronological split has no data leakage</li>
+            <li>✅ sin/cos cyclical encoding stays in [−1, 1]</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_forecasting.py</span>
+            <span class="badge">2 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ MAE / RMSE calculation is mathematically correct</li>
+            <li>✅ Model inference returns values in realistic range</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_anomaly_detection.py</span>
+            <span class="badge">2 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ Normal reading (300 kW) is NOT flagged</li>
+            <li>✅ Severe spike (896 kW) IS flagged as anomaly</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_grid_analysis.py</span>
+            <span class="badge">4 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ 300 kW load → NORMAL status</li>
+            <li>✅ 550 kW forecast → WARNING</li>
+            <li>✅ 650 kW real-time → CRITICAL overload</li>
+            <li>✅ Net demand = load − solar correctly computed</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_load_optimizer.py</span>
+            <span class="badge">3 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ Feasible case produces OPTIMAL schedule</li>
+            <li>✅ Fixed (critical) loads never get rescheduled</li>
+            <li>✅ Infeasible case gracefully reports INFEASIBLE</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_api_endpoints.py</span>
+            <span class="badge">6 tests</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ /health → 200 OK</li>
+            <li>✅ POST reading → 201 Created, stored in DB</li>
+            <li>✅ Negative kW reading → 422 Validation Error</li>
+            <li>✅ /grid/status → returns load & capacity</li>
+            <li>✅ /anomalies/check → flags spike correctly</li>
+            <li>✅ /optimization/run → returns OPTIMAL result</li>
+          </ul>
+        </div>
+        <div class="box">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-semibold text-sm">test_integration.py</span>
+            <span class="badge">1 test</span>
+          </div>
+          <ul class="text-xs text-[var(--muted-foreground)] space-y-0.5">
+            <li>✅ Full end-to-end: reading → anomaly check → stored → optimization → result</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== FLOW TAB ===================== -->
+    <div id="tab-flow" class="tab-content">
+      <div class="box mb-4">
+        <div class="font-bold text-sm mb-3">What happens when ONE meter reading arrives</div>
+        <div class="space-y-2">
+          <div class="flex gap-3 items-start">
+            <div class="step-num">1</div>
+            <div>
+              <div class="font-semibold text-sm">Simulator generates a reading</div>
+              <div class="text-xs text-[var(--muted-foreground)]">e.g., { consumption_kw: 342.5, voltage_v: 230.1, power_factor: 0.96 }</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">2</div>
+            <div>
+              <div class="font-semibold text-sm">FastAPI receives POST /energy/consumption</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Pydantic validates: is kW > 0? Is zone_id a string? Is timestamp valid?</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">3</div>
+            <div>
+              <div class="font-semibold text-sm">Isolation Forest scores the reading</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Normal → score ~0.1 | Anomaly (896 kW) → score 0.85, flagged HIGH severity</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">4</div>
+            <div>
+              <div class="font-semibold text-sm">Saved to SQLite database</div>
+              <div class="text-xs text-[var(--muted-foreground)]">energy_consumption table stores the reading + is_anomaly flag + anomaly_score</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">5</div>
+            <div>
+              <div class="font-semibold text-sm">If anomalous → also saved to anomalies table</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Includes severity, details string, timestamp for the dashboard log</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">6</div>
+            <div>
+              <div class="font-semibold text-sm">API returns 201 Created JSON</div>
+              <div class="text-xs text-[var(--muted-foreground)]">{ id, consumption_kw, is_anomaly, anomaly_score, message }</div>
+            </div>
+          </div>
+          <div class="text-center flow-arrow">↓</div>
+          <div class="flex gap-3 items-start">
+            <div class="step-num">7</div>
+            <div>
+              <div class="font-semibold text-sm">Dashboard polls every 3 seconds</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Calls /dashboard/summary → updates all charts, anomaly table, KPI cards</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-bold text-sm mb-2">Separate Flows (triggered manually)</div>
+        <div class="space-y-2 text-xs">
+          <div class="flex gap-2 items-start">
+            <div class="text-lg">🔮</div>
+            <div>
+              <div class="font-semibold">POST /forecast/run</div>
+              <div class="text-[var(--muted-foreground)]">Loads last 168h of readings → builds feature vectors → XGBoost predicts 24 future hours → saves to predictions table</div>
+            </div>
+          </div>
+          <div class="flex gap-2 items-start">
+            <div class="text-lg">🧩</div>
+            <div>
+              <div class="font-semibold">POST /optimization/run</div>
+              <div class="text-[var(--muted-foreground)]">Loads forecast + devices from DB → builds PuLP MILP problem → solver finds optimal binary schedule → saves result JSON to DB</div>
+            </div>
+          </div>
+          <div class="flex gap-2 items-start">
+            <div class="text-lg">⚡</div>
+            <div>
+              <div class="font-semibold">GET /grid/status</div>
+              <div class="text-[var(--muted-foreground)]">Gets latest reading + solar estimate + forecast peak → compares to 600 kW limit → returns NORMAL / WARNING / CRITICAL</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end max-w -->
+
+  <script>
+    function showTab(name) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      event.target.classList.add('active');
+    }
+  </script>
+</body>
+</html>

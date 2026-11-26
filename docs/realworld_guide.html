@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .tab-btn { transition: all 0.2s; }
+    .tab-btn.active { background: var(--primary); color: var(--primary-foreground); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .box { border: 1px solid var(--border); border-radius: 0.75rem; padding: 0.75rem 1rem; background: var(--card); }
+    .highlight-box { border: 2px solid var(--primary); border-radius: 0.75rem; padding: 0.75rem 1rem; background: var(--card); }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; background: var(--accent); color: var(--foreground); }
+    .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+    .phase-bar { height: 8px; border-radius: 999px; background: var(--primary); }
+    .diff-sim { background: var(--accent); border-radius: 0.5rem; padding: 4px 8px; font-size: 0.72rem; color: var(--muted-foreground); }
+    .diff-real { background: var(--primary); border-radius: 0.5rem; padding: 4px 8px; font-size: 0.72rem; color: var(--primary-foreground); }
+    .warn-box { border: 1px solid #f59e0b; background: rgba(245,158,11,0.08); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+    .green-box { border: 1px solid #22c55e; background: rgba(34,197,94,0.08); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] p-4" style="min-height:100vh;">
+<div class="max-w-4xl mx-auto">
+
+  <!-- Header -->
+  <div class="highlight-box mb-5">
+    <div class="flex items-start gap-3">
+      <div class="text-3xl">🌍</div>
+      <div>
+        <h1 class="text-xl font-bold">Real-World Implementation Guide</h1>
+        <p class="text-[var(--muted-foreground)] text-sm mt-1">Yes — this project <strong>can absolutely be deployed in the real world</strong>. Here's exactly how, step by step.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex flex-wrap gap-2 mb-5">
+    <button onclick="showTab('answer')" class="tab-btn active px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">💡 Short Answer</button>
+    <button onclick="showTab('hardware')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🔌 Hardware</button>
+    <button onclick="showTab('software')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">💻 Software Upgrades</button>
+    <button onclick="showTab('security')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🔒 Security</button>
+    <button onclick="showTab('roadmap')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🗺️ Roadmap</button>
+    <button onclick="showTab('compare')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">↔️ Sim vs Real</button>
+    <button onclick="showTab('usecases')" class="tab-btn px-3 py-2 rounded-lg text-sm font-semibold border border-[var(--border)] bg-[var(--card)]">🏭 Use Cases</button>
+  </div>
+
+  <!-- ============ SHORT ANSWER ============ -->
+  <div id="tab-answer" class="tab-content active">
+    <div class="green-box mb-4">
+      <div class="font-bold text-base mb-1">✅ Yes — this project is realistically deployable</div>
+      <p class="text-sm text-[var(--muted-foreground)]">The architecture we built (FastAPI + ML + optimizer + database + dashboard) is exactly how real Energy Management Systems (EMS) are structured. We just need to swap out the simulated parts for real hardware and add production-grade reliability.</p>
+    </div>
+
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-3">3 Things to Replace for Real Deployment</div>
+      <div class="space-y-3">
+        <div class="flex gap-3 items-start">
+          <div class="step-num">1</div>
+          <div>
+            <div class="font-semibold text-sm">Replace the Simulator → Real Smart Meters</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Install IoT-enabled electricity meters at each load point. They send real readings via MQTT or HTTP to our API — exactly the same endpoint we already built.</div>
+          </div>
+        </div>
+        <div class="flex gap-3 items-start">
+          <div class="step-num">2</div>
+          <div>
+            <div class="font-semibold text-sm">Replace SQLite → PostgreSQL on a Server</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">SQLite works for one user. For 100+ meters writing simultaneously, switch to PostgreSQL. We already support this — just change one line in the .env file.</div>
+          </div>
+        </div>
+        <div class="flex gap-3 items-start">
+          <div class="step-num">3</div>
+          <div>
+            <div class="font-semibold text-sm">Replace the Laptop → Cloud/On-Premise Server</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Deploy on a Linux server (AWS, Azure, Google Cloud, or a local rack server). Add Nginx as reverse proxy, SSL certificate, and run with Gunicorn instead of Uvicorn dev mode.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-2">What stays EXACTLY the same</div>
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div class="flex gap-2 items-center"><span>✅</span><span>All FastAPI endpoints</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>XGBoost forecasting model</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>Isolation Forest anomaly detection</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>PuLP optimization engine</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>SQLAlchemy database layer</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>Bootstrap dashboard</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>All 21 test cases</span></div>
+        <div class="flex gap-2 items-center"><span>✅</span><span>REST API design</span></div>
+      </div>
+    </div>
+
+    <div class="warn-box">
+      <div class="font-bold text-sm mb-1">⚠️ Important Note</div>
+      <p class="text-xs text-[var(--muted-foreground)]">In a real deployment, the optimization system makes <strong>recommendations</strong> to operators. Actual control of physical switches, circuit breakers, or loads must go through certified industrial control systems (SCADA/PLC) with proper safety interlocks. Our software generates the schedule — humans or certified automation systems execute it.</p>
+    </div>
+  </div>
+
+  <!-- ============ HARDWARE ============ -->
+  <div id="tab-hardware" class="tab-content">
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-3">Hardware You'd Need in a Real Installation</div>
+
+      <div class="space-y-3">
+        <div class="box">
+          <div class="font-semibold text-sm mb-1">📟 Smart Electricity Meters (AMI)</div>
+          <div class="text-xs text-[var(--muted-foreground)] mb-2">Advanced Metering Infrastructure meters installed at every load point. They measure voltage, current, power factor, and consumption every 15 minutes (or every second for industrial use).</div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><span class="font-semibold">Examples:</span> Itron, Landis+Gyr, Honeywell meters</div>
+            <div><span class="font-semibold">Protocols:</span> DLMS/COSEM, Modbus, DNP3</div>
+            <div><span class="font-semibold">Cost:</span> ₹2,000–₹15,000 per meter</div>
+            <div><span class="font-semibold">Connection:</span> RS-485, 4G/LTE, Zigbee, LoRaWAN</div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="font-semibold text-sm mb-1">📡 IoT Gateway / Data Concentrator</div>
+          <div class="text-xs text-[var(--muted-foreground)] mb-2">A small device that collects readings from multiple meters and forwards them to our server via MQTT or HTTPS. Acts as a local edge device.</div>
+          <div class="text-xs"><span class="font-semibold">Examples:</span> Raspberry Pi 4, Advantech EKI-1200, Siemens RUGGEDCOM</div>
+        </div>
+
+        <div class="box">
+          <div class="font-semibold text-sm mb-1">☀️ Solar Inverter with API</div>
+          <div class="text-xs text-[var(--muted-foreground)] mb-2">Modern solar inverters (SMA, Fronius, SolarEdge) expose APIs or Modbus registers with real-time generation data. Replace our astronomical estimate with actual inverter readings.</div>
+          <div class="text-xs"><span class="font-semibold">Protocol:</span> SunSpec Modbus, SMA Speedwire, SolarEdge REST API</div>
+        </div>
+
+        <div class="box">
+          <div class="font-semibold text-sm mb-1">🖥️ Application Server</div>
+          <div class="text-xs text-[var(--muted-foreground)] mb-2">A Linux server (physical or cloud VM) running our FastAPI application with PostgreSQL. Minimum specs for 50 meters: 4 vCPU, 8 GB RAM, 100 GB SSD.</div>
+          <div class="text-xs"><span class="font-semibold">Options:</span> AWS EC2 t3.large (~₹7,000/month), Azure B2s, Google Cloud e2-standard-2, or on-premise server</div>
+        </div>
+
+        <div class="box">
+          <div class="font-semibold text-sm mb-1">🔧 Smart Relays / Actuators (optional)</div>
+          <div class="text-xs text-[var(--muted-foreground)]">To actually execute the optimization schedule (e.g., switch off HVAC at 6 PM), you need smart relays connected to the loads. Our API would send ON/OFF commands via MQTT or Modbus to these actuators.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="highlight-box">
+      <div class="font-bold text-sm mb-2">Integration Architecture</div>
+      <div class="text-xs space-y-1 font-mono text-[var(--muted-foreground)]">
+        <div>Smart Meter → (MQTT) → IoT Gateway → (HTTPS) → Our FastAPI</div>
+        <div>Solar Inverter → (Modbus/REST) → Our FastAPI</div>
+        <div>Weather API → (REST) → Our FastAPI (for better forecasting)</div>
+        <div>Our FastAPI → (MQTT) → Smart Relay → Physical Load</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SOFTWARE ============ -->
+  <div id="tab-software" class="tab-content">
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-1">Current Project → Production Grade</div>
+      <p class="text-xs text-[var(--muted-foreground)]">Here are the software upgrades needed for a real deployment:</p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🔄 Real-Time Data Ingestion — MQTT Broker</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Instead of HTTP polling, use MQTT (a lightweight IoT protocol). Smart meters publish readings to topics like <code>grid/zone1/meter42</code>. Add an MQTT subscriber to our backend.</div>
+        <div class="text-xs"><span class="font-semibold">Add:</span> <code>paho-mqtt</code> Python library + Eclipse Mosquitto broker or AWS IoT Core</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🗄️ Database — PostgreSQL + TimescaleDB</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Replace SQLite with PostgreSQL. For time-series data (millions of meter readings), add TimescaleDB extension — queries become 100× faster.</div>
+        <div class="text-xs"><span class="font-semibold">Change:</span> One line in <code>.env</code> → <code>DATABASE_URL=postgresql+psycopg://user:pass@server/energydb</code></div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🔐 Authentication — JWT + OAuth2</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Add login system so only authorized operators can access the dashboard and trigger optimization. FastAPI has built-in OAuth2 support.</div>
+        <div class="text-xs"><span class="font-semibold">Add:</span> <code>python-jose</code>, <code>passlib</code> → JWT token auth on all endpoints</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🌤️ Weather API Integration</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Our current forecasting model has no weather data. In production, fetch real temperature/humidity from OpenWeatherMap or IMD (India Meteorological Department) API and add it as a feature — boosts accuracy by 10–20%.</div>
+        <div class="text-xs"><span class="font-semibold">API:</span> OpenWeatherMap (free tier: 1000 calls/day), Tomorrow.io, IMD API</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🔁 Automated Model Retraining</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">The XGBoost model should be retrained every week or month as new real data accumulates. Use Apache Airflow or a simple cron job to schedule retraining.</div>
+        <div class="text-xs"><span class="font-semibold">Add:</span> Airflow DAG or cron → <code>python ml/train_forecast.py</code> → auto-reload model in API</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">📊 Monitoring — Prometheus + Grafana</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Track API response times, database query times, model accuracy drift, anomaly rates. Set up alerts if the server goes down or if anomaly rate spikes.</div>
+        <div class="text-xs"><span class="font-semibold">Add:</span> <code>prometheus-fastapi-instrumentator</code> → Grafana dashboards</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🚀 Deployment — Docker + Nginx + Gunicorn</div>
+        <div class="text-xs text-[var(--muted-foreground)] mb-2">Package the entire application in a Docker container. Use Nginx as a reverse proxy for SSL termination. Use Gunicorn with 4 workers instead of single-process Uvicorn.</div>
+        <div class="text-xs font-mono bg-[var(--accent)] p-2 rounded mt-1">
+          docker build -t energy-grid .<br/>
+          gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">📱 Mobile App / SMS Alerts</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Add Twilio SMS or Firebase Push Notifications to alert operators on their phone when a HIGH severity anomaly is detected or when grid utilization exceeds 90%.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ SECURITY ============ -->
+  <div id="tab-security" class="tab-content">
+    <div class="warn-box mb-4">
+      <div class="font-bold text-sm mb-1">⚠️ Critical Infrastructure = Critical Security</div>
+      <p class="text-xs text-[var(--muted-foreground)]">Energy grids are classified as Critical Infrastructure in most countries. A cyberattack on a grid management system can cause blackouts. Security is non-negotiable.</p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🔒 HTTPS Everywhere</div>
+        <div class="text-xs text-[var(--muted-foreground)]">All communication must be encrypted with TLS 1.3. Install an SSL certificate (free from Let's Encrypt). Never send meter data over plain HTTP.</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🛡️ API Authentication</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Every API endpoint needs authentication. Options:
+          <br/>• <strong>JWT tokens</strong> for the dashboard (human users)
+          <br/>• <strong>API keys</strong> for smart meters and IoT gateways
+          <br/>• <strong>mTLS</strong> (mutual TLS) for the highest security between devices</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🔑 Role-Based Access Control (RBAC)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">
+          Different users get different permissions:<br/>
+          • <strong>Admin</strong> — can trigger optimization, acknowledge anomalies<br/>
+          • <strong>Operator</strong> — can view dashboard, cannot change settings<br/>
+          • <strong>IoT Device</strong> — can only POST meter readings, nothing else
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🕵️ Input Validation & Rate Limiting</div>
+        <div class="text-xs text-[var(--muted-foreground)]">We already validate inputs with Pydantic. For production, also add:
+          <br/>• Rate limiting (max 10 readings/second per meter) using <code>slowapi</code>
+          <br/>• IP allowlisting (only known meter IPs can POST)
+          <br/>• Reject values physically impossible for your hardware</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">📋 Audit Logging</div>
+        <div class="text-xs text-[var(--muted-foreground)]">Every action (who triggered optimization, who acknowledged an anomaly, every config change) must be logged with timestamp and user ID. Required for regulatory compliance in most countries.</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🌐 Network Segmentation</div>
+        <div class="text-xs text-[var(--muted-foreground)]">The IoT meter network should be on a separate VLAN from the management server network. If a meter is compromised, attackers cannot reach the main database or control systems.</div>
+      </div>
+
+      <div class="box">
+        <div class="font-semibold text-sm mb-1">🇮🇳 India-Specific Regulations</div>
+        <div class="text-xs text-[var(--muted-foreground)]">
+          • <strong>CEA Regulations 2023</strong> — Cyber Security in Power Sector<br/>
+          • <strong>CERT-In Guidelines</strong> — incident reporting within 6 hours<br/>
+          • <strong>Bureau of Indian Standards IS 16444</strong> — smart meter standards<br/>
+          • Data must be stored in India (data localization laws)
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ROADMAP ============ -->
+  <div id="tab-roadmap" class="tab-content">
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-1">Realistic Deployment Roadmap</div>
+      <p class="text-xs text-[var(--muted-foreground)]">From college project to production system in 4 phases</p>
+    </div>
+
+    <div class="space-y-4">
+      <div class="box">
+        <div class="flex justify-between items-center mb-2">
+          <div class="font-bold text-sm">Phase 1 — Pilot (1–3 months)</div>
+          <span class="badge">Lab / Campus</span>
+        </div>
+        <div class="phase-bar mb-3" style="width:25%"></div>
+        <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+          <div>✅ Deploy on a single Linux server or Raspberry Pi 4</div>
+          <div>✅ Connect 2–5 real smart meters in a lab or hostel block</div>
+          <div>✅ Switch from SQLite to PostgreSQL</div>
+          <div>✅ Add HTTPS + basic API key auth</div>
+          <div>✅ Collect 2–3 months of real data</div>
+          <div>✅ Retrain XGBoost on real local data</div>
+        </div>
+        <div class="mt-2 text-xs font-semibold">Estimated cost: ₹15,000–50,000 (meters + server)</div>
+      </div>
+
+      <div class="box">
+        <div class="flex justify-between items-center mb-2">
+          <div class="font-bold text-sm">Phase 2 — Department Deployment (3–6 months)</div>
+          <span class="badge">Building Scale</span>
+        </div>
+        <div class="phase-bar mb-3" style="width:50%"></div>
+        <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+          <div>✅ Scale to 20–50 meters across a full department/building</div>
+          <div>✅ Add MQTT broker for real-time streaming</div>
+          <div>✅ Integrate real solar inverter data</div>
+          <div>✅ Add weather API for better forecasting</div>
+          <div>✅ Add JWT auth + role-based access</div>
+          <div>✅ Set up automated weekly model retraining</div>
+          <div>✅ Add SMS/email alerts for anomalies</div>
+          <div>✅ Deploy with Docker + Nginx on a proper server</div>
+        </div>
+        <div class="mt-2 text-xs font-semibold">Estimated cost: ₹2–5 lakhs</div>
+      </div>
+
+      <div class="box">
+        <div class="flex justify-between items-center mb-2">
+          <div class="font-bold text-sm">Phase 3 — Campus / Industrial (6–18 months)</div>
+          <span class="badge">Multi-Zone</span>
+        </div>
+        <div class="phase-bar mb-3" style="width:75%"></div>
+        <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+          <div>✅ Scale to 500+ meters, multiple zones</div>
+          <div>✅ Switch to TimescaleDB for time-series performance</div>
+          <div>✅ Add smart relay control for automatic load shedding</div>
+          <div>✅ Integrate with battery energy storage systems (BESS)</div>
+          <div>✅ Add Grafana monitoring + Prometheus metrics</div>
+          <div>✅ Get CEA / BIS compliance certification</div>
+          <div>✅ Add multi-tenant support (multiple buildings, campuses)</div>
+          <div>✅ Upgrade to deep learning (LSTM) for multi-step forecasting</div>
+        </div>
+        <div class="mt-2 text-xs font-semibold">Estimated cost: ₹20–80 lakhs</div>
+      </div>
+
+      <div class="box">
+        <div class="flex justify-between items-center mb-2">
+          <div class="font-bold text-sm">Phase 4 — Utility / Grid Scale (18+ months)</div>
+          <span class="badge">Commercial</span>
+        </div>
+        <div class="phase-bar mb-3" style="width:100%"></div>
+        <div class="text-xs text-[var(--muted-foreground)] space-y-1">
+          <div>✅ 10,000+ meters, city-level deployment</div>
+          <div>✅ Microservices architecture (Kubernetes)</div>
+          <div>✅ Real-time streaming with Apache Kafka</div>
+          <div>✅ Integration with DISCOMS (distribution companies) APIs</div>
+          <div>✅ Dynamic pricing optimization (Time-of-Use tariffs)</div>
+          <div>✅ Demand Response programs integration</div>
+          <div>✅ AI-powered predictive maintenance alerts</div>
+          <div>✅ Regulatory approvals from CERC/SERC</div>
+        </div>
+        <div class="mt-2 text-xs font-semibold">Estimated cost: ₹5–50 crore (startup / enterprise scale)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ COMPARE ============ -->
+  <div id="tab-compare" class="tab-content">
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-3">College Project vs Real World — Side by Side</div>
+      <div class="overflow-x-auto">
+        <table class="text-xs w-full">
+          <thead>
+            <tr class="text-[var(--muted-foreground)] border-b border-[var(--border)]">
+              <th class="text-left pb-2 w-1/3">Component</th>
+              <th class="text-left pb-2 w-1/3">Our Project (Simulated)</th>
+              <th class="text-left pb-2 w-1/3">Real World</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-2 font-semibold">Data Source</td>
+              <td class="py-2"><span class="diff-sim">Smart Meter Simulator</span></td>
+              <td class="py-2"><span class="diff-real">Real IoT smart meters</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Protocol</td>
+              <td class="py-2"><span class="diff-sim">HTTP POST every 2s</span></td>
+              <td class="py-2"><span class="diff-real">MQTT / DNP3 / Modbus</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Database</td>
+              <td class="py-2"><span class="diff-sim">SQLite (file)</span></td>
+              <td class="py-2"><span class="diff-real">PostgreSQL + TimescaleDB</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Solar Data</td>
+              <td class="py-2"><span class="diff-sim">Astronomical model</span></td>
+              <td class="py-2"><span class="diff-real">Real inverter API</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Weather</td>
+              <td class="py-2"><span class="diff-sim">Not used</span></td>
+              <td class="py-2"><span class="diff-real">OpenWeatherMap / IMD</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Auth</td>
+              <td class="py-2"><span class="diff-sim">None (dev mode)</span></td>
+              <td class="py-2"><span class="diff-real">JWT + mTLS + RBAC</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Server</td>
+              <td class="py-2"><span class="diff-sim">Windows laptop</span></td>
+              <td class="py-2"><span class="diff-real">Linux server / Cloud</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">ASGI Server</td>
+              <td class="py-2"><span class="diff-sim">Uvicorn (single)</span></td>
+              <td class="py-2"><span class="diff-real">Gunicorn + 4 workers</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Reverse Proxy</td>
+              <td class="py-2"><span class="diff-sim">None</span></td>
+              <td class="py-2"><span class="diff-real">Nginx + SSL</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Optimization Output</td>
+              <td class="py-2"><span class="diff-sim">JSON recommendation</span></td>
+              <td class="py-2"><span class="diff-real">MQTT → smart relay</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Model Training</td>
+              <td class="py-2"><span class="diff-sim">Manual (one-time)</span></td>
+              <td class="py-2"><span class="diff-real">Automated weekly via Airflow</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Monitoring</td>
+              <td class="py-2"><span class="diff-sim">None</span></td>
+              <td class="py-2"><span class="diff-real">Prometheus + Grafana</span></td>
+            </tr>
+            <tr>
+              <td class="py-2 font-semibold">Alerts</td>
+              <td class="py-2"><span class="diff-sim">Dashboard only</span></td>
+              <td class="py-2"><span class="diff-real">SMS / Email / PagerDuty</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="green-box">
+      <div class="font-bold text-sm mb-1">The core logic is identical ✅</div>
+      <p class="text-xs text-[var(--muted-foreground)]">XGBoost, Isolation Forest, PuLP, FastAPI, SQLAlchemy — these are production-grade libraries already used in real energy companies (Tesla Energy, Siemens, ABB, Schneider Electric). Our implementation uses the same algorithms — the upgrade path is about reliability, scale, and integration, not rewriting from scratch.</p>
+    </div>
+  </div>
+
+  <!-- ============ USE CASES ============ -->
+  <div id="tab-usecases" class="tab-content">
+    <div class="box mb-4">
+      <div class="font-bold text-sm mb-1">Where This Exact System Can Be Deployed Today</div>
+      <p class="text-xs text-[var(--muted-foreground)]">These are real applications that need exactly what we built:</p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">🏫</span>
+          <div class="font-semibold text-sm">University / College Campus</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Monitor electricity in hostels, labs, canteens. Predict when AC/lab loads will peak. Automatically shift non-critical loads. <strong>This can be deployed in your own college in Phase 1 for under ₹50,000.</strong></p>
+      </div>
+
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">🏭</span>
+          <div class="font-semibold text-sm">Industrial Factory / Manufacturing Plant</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Factories pay very high peak demand charges. Rescheduling compressors, motors, and conveyors to off-peak hours using our optimizer can save lakhs per year. ROI is 6–18 months.</p>
+      </div>
+
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">🏗️</span>
+          <div class="font-semibold text-sm">Smart City / Municipal Utility</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Monitor street lights, water pumps, EV charging stations. Predict demand from different wards. Detect meter tampering (sudden zero reading after spike = anomaly). India's Smart Cities Mission specifically calls for this.</p>
+      </div>
+
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">🏥</span>
+          <div class="font-semibold text-sm">Hospital / Data Centre</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Critical facilities need 24/7 uptime. Anomaly detection catches equipment failures early (a motor drawing 3× normal current → flagged before it burns out). Forecasting ensures the backup generator has enough capacity.</p>
+      </div>
+
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">⚡</span>
+          <div class="font-semibold text-sm">DISCOM / Distribution Company</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">State electricity boards like MSEDCL, BESCOM, TPDDL already use systems like this for Distribution Management. Our project is a smaller-scale version of their SCADA + Analytics stack.</p>
+      </div>
+
+      <div class="box">
+        <div class="flex gap-2 items-center mb-1">
+          <span class="text-xl">🌱</span>
+          <div class="font-semibold text-sm">Microgrid / Rural Electrification</div>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)]">Off-grid solar microgrids in rural India need load management to prevent battery drain. Our optimizer + solar estimator is exactly what a 10 kW village microgrid needs to maximize solar self-sufficiency.</p>
+      </div>
+    </div>
+
+    <div class="highlight-box mt-4">
+      <div class="font-bold text-sm mb-2">🚀 Startup / Research Opportunity</div>
+      <p class="text-xs text-[var(--muted-foreground)]">This project is a strong foundation for:
+        <br/>• A <strong>B.Tech/M.Tech final year project</strong> extended to a real pilot
+        <br/>• A <strong>research paper</strong> on ML-based demand forecasting for Indian grids
+        <br/>• A <strong>startup idea</strong> — energy management SaaS for Indian SMEs and campuses
+        <br/>• Applying for <strong>grants</strong>: DST NIDHI, Startup India, MNRE solar schemes
+        <br/>• Submitting to <strong>smart grid hackathons</strong> organized by POWERGRID, TERI, BEE</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showTab(name) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+</body>
+</html>
