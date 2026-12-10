@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function setupEventListeners() {
     document.getElementById("btnRunOptimization").addEventListener("click", triggerOptimization);
     document.getElementById("btnRefreshNow").addEventListener("click", fetchDashboardData);
+    document.getElementById("btnRunAgent").addEventListener("click", runGridAgent);
     
     const autoRefreshSwitch = document.getElementById("autoRefreshSwitch");
     autoRefreshSwitch.addEventListener("change", (e) => {
@@ -339,5 +340,48 @@ async function triggerOptimization() {
         btn.innerHTML = '⚡ Run Load Optimization';
         btn.disabled = false;
         isOptimizationRunning = false;
+    }
+}
+
+async function runGridAgent() {
+    const button = document.getElementById("btnRunAgent");
+    const status = document.getElementById("agentStatus");
+    const metrics = document.getElementById("agentMetrics");
+    const warnings = document.getElementById("agentWarnings");
+    const trace = document.getElementById("agentTrace");
+    button.disabled = true;
+    status.className = "alert alert-info";
+    status.textContent = "Checking readings, forecast, and schedule...";
+    metrics.textContent = "";
+    warnings.textContent = "";
+    trace.replaceChildren();
+    try {
+        const response = await fetch(`${API_BASE}/agent/recommendation`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ zone_id: currentZoneId })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        status.className = result.status === "awaiting_approval"
+            ? "alert alert-warning" : "alert alert-secondary";
+        status.textContent = result.status === "awaiting_approval"
+            ? "Awaiting human approval. Review the recommendation before any operational use."
+            : `Workflow blocked: ${result.reason}`;
+        if (result.optimization) {
+            const opt = result.optimization;
+            metrics.textContent = `Proposed peak: ${opt.optimized_peak_kw} kW; estimated reduction: ${opt.peak_reduction_kw} kW; preparation time: ${result.duration_ms} ms. Device source: ${result.device_source}.`;
+        }
+        warnings.textContent = (result.warnings || []).join(" ");
+        for (const step of result.trace || []) {
+            const item = document.createElement("li");
+            item.textContent = `${step.step}: ${step.result}`;
+            trace.appendChild(item);
+        }
+    } catch (error) {
+        status.className = "alert alert-danger";
+        status.textContent = `Unable to prepare recommendation: ${error.message}`;
+    } finally {
+        button.disabled = false;
     }
 }
