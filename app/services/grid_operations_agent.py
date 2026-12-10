@@ -1,6 +1,7 @@
 """Bounded, auditable grid-operations agent. It recommends; it never dispatches loads."""
 from datetime import datetime, timezone
 from math import isfinite
+import logging
 from time import perf_counter
 
 import pandas as pd
@@ -8,6 +9,8 @@ import pandas as pd
 from app.repositories.energy_repository import EnergyRepository
 from ml.forecasting import DemandForecaster
 from optimization.load_optimizer import LoadOptimizer
+
+logger = logging.getLogger(__name__)
 
 
 class GridOperationsAgent:
@@ -98,6 +101,8 @@ class GridOperationsAgent:
                     if any(abs(v) > 0.01 for i, v in enumerate(schedule)
                            if i < device["start_hour"] or i >= device["deadline_hour"]):
                         return finish("blocked", "Device schedule violates its operating window.")
+            if any(abs(curve[i] - baseline[i] - sum(schedules[d["id"]][i] for d in devices)) > 0.1 for i in range(24)):
+                return finish("blocked", "Optimized curve does not match device schedules.")
             trace.append({"step": "verify", "result": "capacity, power, energy and windows passed"})
             warnings = [
                 "Forecast accuracy reported by the project is for one-step prediction; this 24-hour rollout is not independently validated.",
@@ -111,6 +116,7 @@ class GridOperationsAgent:
                 warnings=warnings, approval_required=True,
             )
         except Exception as exc:
+            logger.exception("Grid operations workflow failed for zone %s", zone_id)
             trace.append({"step": "error", "result": type(exc).__name__})
             return finish("blocked", "Workflow failed; inspect server logs.")
 
