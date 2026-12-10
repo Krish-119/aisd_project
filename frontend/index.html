@@ -270,6 +270,25 @@
             </div>
         </div>
 
+        <!-- Agentic decision support -->
+        <div class="row g-4 mb-4">
+            <div class="col-12">
+                <div class="dashboard-card">
+                    <div class="card-header">
+                        <div><i class="fa-solid fa-robot text-info me-2"></i>Grid Operations Assistant</div>
+                        <button id="btnRunAgent" class="btn btn-accent btn-sm">Prepare recommendation</button>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-secondary small">The assistant validates hourly history, forecasts demand, checks a load schedule, and prepares it for human review. It never controls equipment.</p>
+                        <div id="agentStatus" class="alert alert-dark border-secondary mb-2" role="status">No recommendation requested.</div>
+                        <div id="agentMetrics" class="small mb-2"></div>
+                        <div id="agentWarnings" class="small text-warning mb-2"></div>
+                        <ol id="agentTrace" class="small text-secondary mb-0"></ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Footer -->
         <footer class="text-center text-secondary small py-3 border-top border-secondary">
             Intelligent Energy Grid Demand Forecasting and Load Optimization System &bull; College Capstone Project
