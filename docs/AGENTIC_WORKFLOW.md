@@ -29,3 +29,21 @@ This implementation uses a custom tool-calling architecture with deterministic p
 
 ## Performance measurement
 Record manual and agent-assisted time to prepare the same recommendation, successful workflow rate, blocked invalid plans, full 24-hour forecast error, and feasible peak reduction. The response includes `duration_ms` and a step trace. No improvement claim is made until these measurements are collected.
+
+## Automation opportunities identified
+| Manual process | Agent action | Current outcome |
+| --- | --- | --- |
+| Collect recent meter history | Retrieve zone readings and validate freshness/cadence | Implemented |
+| Run forecast and load optimizer in sequence | Call both existing modules and carry output forward | Implemented |
+| Check proposed device schedule | Verify capacity, power, energy, and windows | Implemented |
+| Prepare an operator report | Return metrics, warnings, and step trace to the dashboard | Implemented |
+| Apply a schedule to equipment | Requires a separate authenticated control integration and human authorization | Outside this prototype |
+
+## Human review procedure
+1. Select **Prepare recommendation** on the dashboard.
+2. Read the status, proposed peak, warnings, and step trace.
+3. If the result is `blocked`, resolve the stated data or model issue and rerun.
+4. If the result is `awaiting_approval`, an operator reviews the schedule against the real device inventory and baseline assumptions. The application does not dispatch it. The dashboard therefore records no operational approval or physical action.
+
+## Performance results
+No end-to-end speedup or peak reduction is claimed yet. `duration_ms` measures a single agent run, and `peak_reduction_kw` is a modeled estimate when a feasible schedule exists. For the project report, run at least 20 comparable manual and assisted cases, record elapsed preparation time, block rate, approval outcomes, and actual versus forecast demand. Report median and range, along with the number of cases and hardware used.
