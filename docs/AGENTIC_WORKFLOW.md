@@ -10,6 +10,7 @@ The agent automates a bounded decision-support task: retrieve zone history, vali
 | --- | --- | --- |
 | Retrieve | EnergyRepository | Zone and capacity available |
 | Validate | Python checks | 168 readings, hourly spacing ±5 minutes, last reading at most 2 hours old, positive finite demand |
+| Detect change | Demand-shift check | Compare the latest 24 hours with the same hours one day earlier; require broad, sustained movement |
 | Forecast | DemandForecaster | Model ready; exactly 24 positive finite outputs |
 | Optimize | LoadOptimizer | Feasible result |
 | Verify | Python checks | Capacity, device power, energy, and operating windows |
@@ -21,6 +22,8 @@ Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/agent/recommendation -Method
 ```
 
 The two-second simulator stream will return `blocked` because it is not hourly history. This is intentional. Seed or ingest 168 genuinely hourly observations for a forecast demonstration.
+
+For an accelerated replay of recorded hourly values and a labelled changing-demand scenario, see [CHANGING_DEMAND_DEMO.md](CHANGING_DEMAND_DEMO.md).
 
 ## Safety and limitations
 The workflow never executes a schedule. `awaiting_approval` means its internal checks passed, not that the plan is safe to apply to a real grid. The optimizer assumes its baseline forecast excludes the devices it schedules; confirm that assumption before interpreting peak or cost figures. Default devices are illustrative. The project's published forecast metrics evaluate one-step prediction, not the 24-hour rollout. The agent returns a warning for these limitations.

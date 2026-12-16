@@ -7,6 +7,7 @@ from time import perf_counter
 import pandas as pd
 
 from app.repositories.energy_repository import EnergyRepository
+from app.services.demand_shift import detect_demand_shift
 from ml.forecasting import DemandForecaster
 from optimization.load_optimizer import LoadOptimizer
 
@@ -53,6 +54,8 @@ class GridOperationsAgent:
             if any(not isfinite(r.consumption_kw) or r.consumption_kw <= 0 for r in readings):
                 return finish("blocked", "History contains invalid demand values.")
             trace.append({"step": "validate_history", "result": "168 recent hourly readings"})
+            demand_shift = detect_demand_shift(readings)
+            trace.append({"step": "detect_demand_shift", "result": demand_shift["status"]})
 
             if not self.forecaster.is_ready:
                 return finish("blocked", "Forecast model is unavailable.")
@@ -83,12 +86,12 @@ class GridOperationsAgent:
             )
             trace.append({"step": "optimize", "result": result["status"]})
             if not result.get("is_feasible"):
-                return finish("blocked", result.get("message", "No feasible schedule."), forecast=forecasts)
+                return finish("blocked", result.get("message", "No feasible schedule."), forecast=forecasts, demand_shift=demand_shift)
 
             schedules = result.get("device_schedules", {})
             curve = result.get("optimized_load_curve", [])
             if len(curve) != 24 or any(not isfinite(v) or v > capacity + 0.05 for v in curve):
-                return finish("blocked", "Schedule exceeds capacity or has invalid values.")
+                return finish("blocked", "Schedule exceeds capacity or has invalid values.", demand_shift=demand_shift)
             for device in devices:
                 schedule = schedules.get(device["id"])
                 if schedule is None or len(schedule) != 24:
@@ -110,10 +113,12 @@ class GridOperationsAgent:
             ]
             if device_source == "demo defaults":
                 warnings.append("Device schedules use illustrative defaults, not verified physical devices.")
+            if demand_shift["status"] in ("sustained_increase", "sustained_decrease"):
+                warnings.append("Demand has changed across many hours. Collect and validate newer data before considering model retraining.")
             return finish(
                 "awaiting_approval", "Recommendation verified; human review required.",
                 forecast=forecasts, optimization=result, device_source=device_source,
-                warnings=warnings, approval_required=True,
+                warnings=warnings, demand_shift=demand_shift, approval_required=True,
             )
         except Exception as exc:
             logger.exception("Grid operations workflow failed for zone %s", zone_id)

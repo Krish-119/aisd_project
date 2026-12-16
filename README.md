@@ -890,6 +890,8 @@ Replace the simulator with: (1) a real smart meter API or IoT gateway, (2) switc
 
 ## Agentic AI integration
 
+For a recorded-data replay and changing-demand demonstration, follow [docs/CHANGING_DEMAND_DEMO.md](docs/CHANGING_DEMAND_DEMO.md). The replay supports sustained changes and isolated spikes, and `ml/retrain_from_db.py` evaluates a candidate forecast model when sufficient new hourly history exists.
+
 The Grid Operations Assistant provides a bounded, custom agent workflow. It retrieves recent readings, validates hourly data, generates a 24-hour demand forecast, runs constrained load optimization, verifies the proposed schedule, and presents an approval-ready recommendation in the dashboard. It never sends commands to equipment.
 
 Use the **Prepare recommendation** button or call `POST /api/v1/agent/recommendation` with `{"zone_id":"ZONE_EAST_01"}`. The result is either `blocked` with a reason or `awaiting_approval` with forecast, schedule, warnings, execution trace, and run duration. The default two-second simulator readings are intentionally rejected as hourly forecast history.

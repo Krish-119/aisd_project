@@ -276,7 +276,12 @@
                 <div class="dashboard-card">
                     <div class="card-header">
                         <div><i class="fa-solid fa-robot text-info me-2"></i>Grid Operations Assistant</div>
-                        <button id="btnRunAgent" class="btn btn-accent btn-sm">Prepare recommendation</button>
+                        <div class="d-flex gap-2 align-items-center">
+                            <label for="agentZone" class="small text-secondary">Zone</label>
+                            <input id="agentZone" class="form-control form-control-sm" value="ZONE_EAST_01" maxlength="50" aria-label="Grid zone ID">
+                            <input id="agentCapacity" class="form-control form-control-sm" type="number" min="1" placeholder="Capacity kW (default 600)" aria-label="Grid capacity override in kilowatts">
+                            <button id="btnRunAgent" class="btn btn-accent btn-sm text-nowrap">Prepare recommendation</button>
+                        </div>
                     </div>
                     <div class="card-body">
                         <p class="text-secondary small">The assistant validates hourly history, forecasts demand, checks a load schedule, and prepares it for human review. It never controls equipment.</p>

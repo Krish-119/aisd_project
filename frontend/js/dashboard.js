@@ -27,6 +27,11 @@ function setupEventListeners() {
     document.getElementById("btnRunOptimization").addEventListener("click", triggerOptimization);
     document.getElementById("btnRefreshNow").addEventListener("click", fetchDashboardData);
     document.getElementById("btnRunAgent").addEventListener("click", runGridAgent);
+    document.getElementById("agentZone").addEventListener("change", (event) => {
+        currentZoneId = event.target.value.trim() || "ZONE_EAST_01";
+        event.target.value = currentZoneId;
+        fetchDashboardData();
+    });
     
     const autoRefreshSwitch = document.getElementById("autoRefreshSwitch");
     autoRefreshSwitch.addEventListener("change", (e) => {
@@ -356,10 +361,13 @@ async function runGridAgent() {
     warnings.textContent = "";
     trace.replaceChildren();
     try {
+        const capacityText = document.getElementById("agentCapacity").value.trim();
+        const capacity = capacityText ? Number(capacityText) : null;
+        if (capacityText && (!Number.isFinite(capacity) || capacity <= 0)) throw new Error("Enter a positive capacity in kW.");
         const response = await fetch(`${API_BASE}/agent/recommendation`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ zone_id: currentZoneId })
+            body: JSON.stringify({ zone_id: currentZoneId, grid_capacity_kw: capacity })
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const result = await response.json();
@@ -368,9 +376,12 @@ async function runGridAgent() {
         status.textContent = result.status === "awaiting_approval"
             ? "Awaiting human approval. Review the recommendation before any operational use."
             : `Workflow blocked: ${result.reason}`;
+        if (result.demand_shift) {
+            metrics.textContent = `Demand pattern: ${result.demand_shift.status.replace(/_/g, " ")} (${result.demand_shift.average_change_pct}% versus the same hours yesterday). `;
+        }
         if (result.optimization) {
             const opt = result.optimization;
-            metrics.textContent = `Proposed peak: ${opt.optimized_peak_kw} kW; estimated reduction: ${opt.peak_reduction_kw} kW; preparation time: ${result.duration_ms} ms. Device source: ${result.device_source}.`;
+            metrics.textContent += `Proposed peak: ${opt.optimized_peak_kw} kW; estimated reduction: ${opt.peak_reduction_kw} kW; preparation time: ${result.duration_ms} ms. Device source: ${result.device_source}.`;
         }
         warnings.textContent = (result.warnings || []).join(" ");
         for (const step of result.trace || []) {
