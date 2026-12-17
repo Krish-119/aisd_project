@@ -19,7 +19,7 @@ class HealthResponse(BaseModel):
 class ReadingCreate(BaseModel):
     zone_id: str = Field(default="ZONE_EAST_01", min_length=1)
     timestamp: Optional[datetime] = Field(default_factory=datetime.utcnow)
-    consumption_kw: float = Field(gt=0.0, description="Electrical consumption in Kilowatts (kW)")
+    consumption_kw: float = Field(ge=0.0, description="Electrical consumption in Kilowatts (kW)")
     voltage_v: Optional[float] = Field(default=230.0, ge=100.0, le=500.0)
     power_factor: Optional[float] = Field(default=0.95, ge=0.5, le=1.0)
     is_simulated: Optional[bool] = Field(default=True)
@@ -85,14 +85,15 @@ class AnomalyResponse(BaseModel):
 class AnomalyCheckRequest(BaseModel):
     consumption_kw: float = Field(gt=0.0)
     timestamp: Optional[datetime] = None
+    zone_id: str = "ZONE_EAST_01"
 
 
 class AnomalyCheckResponse(BaseModel):
     is_anomaly: bool
     anomaly_score: float
     severity: str
-    expected_mean_kw: float
-    z_score: float
+    expected_mean_kw: Optional[float] = None
+    z_score: Optional[float] = None
     details: str
 
 
@@ -150,6 +151,13 @@ class OptimizationResponse(BaseModel):
 
 
 # --- Dashboard Aggregation Schema ---
+class DevicePowerReading(BaseModel):
+    name: str
+    power_w: Optional[float] = None
+    timestamp: Optional[datetime] = None
+    is_simulated: Optional[bool] = None
+
+
 class DashboardSummaryResponse(BaseModel):
     zone_id: str
     grid_status: GridStatusResponse
@@ -159,3 +167,4 @@ class DashboardSummaryResponse(BaseModel):
     recent_consumption_history: List[ReadingResponse]
     upcoming_forecasts: List[ForecastPoint]
     latest_optimization: Optional[OptimizationResponse] = None
+    device_readings: List[DevicePowerReading] = Field(default_factory=list)

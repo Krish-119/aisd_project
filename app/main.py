@@ -19,6 +19,7 @@ from app.routers import (
     grid,
     optimization,
     dashboard,
+    agent,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -54,6 +55,7 @@ app.include_router(renewable.router, prefix=API_V1_PREFIX)
 app.include_router(grid.router, prefix=API_V1_PREFIX)
 app.include_router(optimization.router, prefix=API_V1_PREFIX)
 app.include_router(dashboard.router, prefix=API_V1_PREFIX)
+app.include_router(agent.router, prefix=API_V1_PREFIX)
 
 # Mount Static Files (CSS, JS, Assets)
 if FRONTEND_DIR.exists():

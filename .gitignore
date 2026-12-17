@@ -21,6 +21,7 @@ energy_grid.db
 
 # Environment variables
 .env
+config/lab_devices.json
 
 # Model artifacts (keep dir, gitignore temporary weights if large)
 # artifacts/*.joblib

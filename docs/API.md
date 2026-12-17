@@ -105,7 +105,7 @@ Returns detected anomalies.
 * **Response `200 OK`**: List of flagged anomalous readings with severity scores and reasons.
 
 ### `POST /api/v1/anomalies/check`
-Tests an arbitrary reading against the trained Isolation Forest model without writing to the database.
+Checks a reading against the selected zone's capacity. If it exceeds capacity, the response identifies a capacity-rule alert. Below capacity, the statistical anomaly model is used when available; otherwise the response states that the model is unavailable. This endpoint does not save a reading.
 * **Request Body**: `{"consumption_kw": 820.0, "hour": 2, "day_of_week": 1}`
 * **Response `200 OK`**: `{"is_anomaly": true, "anomaly_score": 0.88, "severity": "HIGH"}`
 

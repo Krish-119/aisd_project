@@ -177,7 +177,7 @@ class EnergyAnomalyDetector:
             normalized_score = max(normalized_score, 0.85)
 
         # Determine severity
-        if not is_anomaly and normalized_score < 0.4:
+        if not is_anomaly:
             severity = "NORMAL"
         elif normalized_score < 0.6:
             severity = "LOW"

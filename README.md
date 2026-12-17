@@ -38,7 +38,7 @@ This is a working web application that demonstrates a complete intelligent energ
 | Stage | What happens |
 |-------|-------------|
 | **Ingest** | A smart meter simulator sends realistic electricity readings every 2 seconds to a FastAPI REST endpoint |
-| **Detect** | Each reading is instantly scored by an Isolation Forest anomaly detector; spikes are flagged |
+| **Detect** | Each reading is checked against zone capacity; the Isolation Forest also scores unusual patterns when its model is available |
 | **Forecast** | An XGBoost model predicts the next 24 hours of electricity demand using 17 time-series features |
 | **Grid Check** | Predicted peak demand is compared against the substation's capacity limit (600 kW) |
 | **Optimize** | A PuLP linear programming model reschedules flexible loads (HVAC, EV chargers, etc.) to reduce peak demand |
@@ -885,3 +885,19 @@ Replace the simulator with: (1) a real smart meter API or IoT gateway, (2) switc
 ---
 
 *Project built for educational purposes. All simulated data is clearly labeled. No real electrical infrastructure is connected or controlled.*
+
+---
+
+## Agentic AI integration
+
+For a recorded-data replay and changing-demand demonstration, follow [docs/CHANGING_DEMAND_DEMO.md](docs/CHANGING_DEMAND_DEMO.md). The replay supports sustained changes and isolated spikes, and `ml/retrain_from_db.py` evaluates a candidate forecast model when sufficient new hourly history exists.
+
+The Grid Operations Assistant provides a bounded, custom agent workflow. It retrieves recent readings, validates hourly data, generates a 24-hour demand forecast, runs constrained load optimization, verifies the proposed schedule, and presents an approval-ready recommendation in the dashboard. It never sends commands to equipment.
+
+For a continuous live demonstration, run the smart-meter simulator with `--zone ZONE_EAST_01 --interval 2 --anomaly-every 0 --overload-every 15 --overload-duration 3 --overload-kw 700`. The dashboard refreshes automatically and calls the live overload agent when a new reading exceeds capacity. It displays the minimum required reduction and conditional flexible-load candidates for operator review. See [docs/AGENTIC_WORKFLOW.md](docs/AGENTIC_WORKFLOW.md). This live response is separate from the 24-hour forecast workflow.
+
+For a **physical measurement demo**, use two energy-monitoring Tapo P110 plugs with the optional bridge in [docs/REAL_DEVICE_DEMO.md](docs/REAL_DEVICE_DEMO.md). It records each plug's measured watts and their total in a separate `LAB_` zone, marks those readings as real-device data, and shows live budget alerts and human-reviewed recommendations. The plugs are required before claiming a physical demonstration; the lab budget is not a transformer rating.
+
+Use the **Prepare recommendation** button or call `POST /api/v1/agent/recommendation` with `{"zone_id":"ZONE_EAST_01"}`. The result is either `blocked` with a reason or `awaiting_approval` with forecast, schedule, warnings, execution trace, and run duration. The default two-second simulator readings are intentionally rejected as hourly forecast history.
+
+The architecture, tools, safety checks, human review procedure, automation opportunities, and performance measurement plan are documented in [docs/AGENTIC_WORKFLOW.md](docs/AGENTIC_WORKFLOW.md). No measured improvement is claimed until a benchmark is performed.

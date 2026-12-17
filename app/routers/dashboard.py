@@ -14,6 +14,7 @@ from app.schemas.schemas import (
     AnomalyResponse,
     ForecastPoint,
     OptimizationResponse,
+    DevicePowerReading,
 )
 from app.routers.grid import get_grid_status
 from app.routers.optimization import get_latest_optimization_result
@@ -59,10 +60,22 @@ def get_dashboard_summary(
 
     # 6. Latest Optimization
     opt_result = None
-    try:
-        opt_result = get_latest_optimization_result(zone_id=zone_id, db=db)
-    except Exception:
-        pass
+    if not zone_id.startswith("LAB_"):
+        try:
+            opt_result = get_latest_optimization_result(zone_id=zone_id, db=db)
+        except Exception:
+            pass
+
+    device_readings = []
+    if zone_id.startswith("LAB_"):
+        for device in repo.get_zone_devices(zone_id):
+            measured = repo.get_latest_reading(device.device_id)
+            device_readings.append(DevicePowerReading(
+                name=device.name,
+                power_w=round(measured.consumption_kw * 1000, 2) if measured else None,
+                timestamp=measured.timestamp if measured else None,
+                is_simulated=measured.is_simulated if measured else None,
+            ))
 
     return DashboardSummaryResponse(
         zone_id=zone_id,
@@ -73,4 +86,5 @@ def get_dashboard_summary(
         recent_consumption_history=recent_history,
         upcoming_forecasts=upcoming_forecasts,
         latest_optimization=opt_result,
+        device_readings=device_readings,
     )

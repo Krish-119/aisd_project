@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import List, Dict, Any, Optional
 from datetime import datetime, timedelta
 import joblib
+import xgboost as xgb
 import numpy as np
 import pandas as pd
 import logging
@@ -20,6 +21,16 @@ from ml.preprocessing import FEATURE_COLUMNS, create_features
 
 logger = logging.getLogger("ml.forecasting")
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "artifacts" / "demand_forecaster.joblib"
+
+
+class BoosterRegressor:
+    """Adapter for a native XGBoost booster with the existing predict interface."""
+
+    def __init__(self, booster):
+        self.booster = booster
+
+    def predict(self, features):
+        return self.booster.predict(xgb.DMatrix(features))
 
 
 class DemandForecaster:

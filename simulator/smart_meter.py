@@ -86,7 +86,11 @@ def run_simulator(
     interval: float = 2.0,
     max_readings: int = 0,
     anomaly_interval: int = 15,
-    seed: int = 42
+    seed: int = 42,
+    overload_interval: int = 0,
+    overload_duration: int = 3,
+    overload_kw: float = 700.0,
+    overload_variation_kw: float = 40.0,
 ):
     """
     Continuously sends simulated readings to the ingestion API.
@@ -102,11 +106,14 @@ def run_simulator(
         print(f"Periodic Anomaly     : Every {anomaly_interval} readings")
     else:
         print("Anomalies            : Disabled")
+    if overload_interval > 0:
+        print(f"Simulated high load : {overload_kw} +/- {overload_variation_kw} kW for {overload_duration} readings every {overload_interval} readings")
     print("NOTE: All readings are SIMULATED. Not connected to a real grid.")
     print("=" * 70)
 
     client = httpx.Client(timeout=5.0)
     counter = 0
+    current_overload_kw = overload_kw
 
     try:
         while True:
@@ -121,6 +128,10 @@ def run_simulator(
                 base_mean_kw=320.0,
                 inject_anomaly=should_inject_anomaly
             )
+            if overload_interval > 0 and (counter - 1) % overload_interval >= overload_interval - overload_duration:
+                if (counter - 1) % overload_interval == overload_interval - overload_duration:
+                    current_overload_kw = round(overload_kw + random.uniform(-overload_variation_kw, overload_variation_kw), 2)
+                reading_data["consumption_kw"] = current_overload_kw
 
             payload = {
                 "zone_id": zone_id,
@@ -178,13 +189,23 @@ if __name__ == "__main__":
     parser.add_argument("--limit", type=int, default=0, help="Stop after N readings (0 = infinite)")
     parser.add_argument("--anomaly-every", type=int, default=15, help="Inject anomaly every N readings (0 to disable)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducible demonstration")
+    parser.add_argument("--overload-every", type=int, default=0, help="Inject a guaranteed overload every N readings (0 disables)")
+    parser.add_argument("--overload-duration", type=int, default=3, help="Number of consecutive overload readings")
+    parser.add_argument("--overload-kw", type=float, default=700.0, help="Simulated overload reading in kW")
+    parser.add_argument("--overload-variation-kw", type=float, default=40.0, help="Variation around overload-kw for each overload event")
 
     args = parser.parse_args()
+    if args.overload_every < 0 or args.overload_duration < 1 or (args.overload_every and args.overload_duration > args.overload_every) or args.overload_kw <= 0 or args.overload_variation_kw < 0:
+        parser.error("invalid overload settings")
     run_simulator(
         api_url=args.url,
         zone_id=args.zone,
         interval=args.interval,
         max_readings=args.limit,
         anomaly_interval=args.anomaly_every,
-        seed=args.seed
+        seed=args.seed,
+        overload_interval=args.overload_every,
+        overload_duration=args.overload_duration,
+        overload_kw=args.overload_kw,
+        overload_variation_kw=args.overload_variation_kw,
     )
