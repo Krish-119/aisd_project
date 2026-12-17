@@ -178,3 +178,22 @@ def test_live_plan_changes_with_overload_size():
     assert first["required_reduction_kw"] == 100.0
     assert second["required_reduction_kw"] == 140.0
     assert first["action_plan"]["actions"] != second["action_plan"]["actions"]
+
+
+def test_live_agent_reports_lab_reduction_in_watts():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+
+    class LabRepository(FakeRepository):
+        def get_or_create_zone(self, zone_id):
+            return SimpleNamespace(capacity_kw=0.015)
+
+        def get_latest_reading(self, zone_id):
+            return SimpleNamespace(timestamp=now, consumption_kw=0.029)
+
+        def get_zone_devices(self, zone_id):
+            return [SimpleNamespace(name="Phone charger", is_flexible=True, power_kw=0.025, priority=3)]
+
+    agent = GridOperationsAgent(LabRepository([]), FakeForecaster(), FakeOptimizer(), lambda: now)
+    result = agent.run_live_overload("LAB_REAL_01")
+    assert result["required_reduction_kw"] == 0.014
+    assert "14.0 W" in result["action_plan"]["actions"][0]["action"]

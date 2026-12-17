@@ -1,0 +1,9 @@
+{
+  "zone_id": "LAB_REAL_01",
+  "budget_w": 15,
+  "poll_seconds": 2,
+  "plugs": [
+    {"name": "Desk lamp", "ip": "192.168.1.101", "rated_power_w": 10, "flexible": false},
+    {"name": "Phone charger", "ip": "192.168.1.102", "rated_power_w": 25, "flexible": true}
+  ]
+}

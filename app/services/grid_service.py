@@ -38,6 +38,7 @@ class GridCapacityService:
             Dictionary with comprehensive grid status and alert level.
         """
         capacity = grid_capacity_kw if (grid_capacity_kw is not None and grid_capacity_kw > 0) else self.default_capacity_kw
+        precision = 6 if capacity < 1 else 2
 
         # Net load after renewable offsetting
         current_net_load_kw = max(0.0, current_load_kw - renewable_generation_kw)
@@ -48,12 +49,12 @@ class GridCapacityService:
         forecast_utilization_pct = round((forecast_peak_kw / capacity) * 100.0, 2)
 
         # Headroom (Remaining margin)
-        remaining_current_kw = round(capacity - current_load_kw, 2)
-        remaining_forecast_kw = round(capacity - forecast_peak_kw, 2)
+        remaining_current_kw = round(capacity - current_load_kw, precision)
+        remaining_forecast_kw = round(capacity - forecast_peak_kw, precision)
 
         # Overload amounts
-        current_overload_kw = max(0.0, round(current_load_kw - capacity, 2))
-        potential_forecast_overload_kw = max(0.0, round(forecast_peak_kw - capacity, 2))
+        current_overload_kw = max(0.0, round(current_load_kw - capacity, precision))
+        potential_forecast_overload_kw = max(0.0, round(forecast_peak_kw - capacity, precision))
 
         # Alert Level Categorization
         if current_overload_kw > 0:
@@ -73,13 +74,21 @@ class GridCapacityService:
             overload_warning = False
             message = f"Grid operating within safe parameters. Headroom: {remaining_current_kw:.1f} kW ({current_utilization_pct:.1f}% utilized)."
 
+        if capacity < 1:
+            if current_overload_kw > 0:
+                message = (f"Measured load {current_load_kw * 1000:.1f} W exceeds the configured demo budget "
+                           f"{capacity * 1000:.1f} W by {current_overload_kw * 1000:.1f} W.")
+            else:
+                message = (f"Measured load {current_load_kw * 1000:.1f} W; demo budget {capacity * 1000:.1f} W. "
+                           f"Remaining margin {remaining_current_kw * 1000:.1f} W.")
+
         return {
             "zone_id": zone_id,
             "grid_capacity_kw": capacity,
-            "current_load_kw": round(current_load_kw, 2),
-            "current_net_load_kw": round(current_net_load_kw, 2),
-            "renewable_generation_kw": round(renewable_generation_kw, 2),
-            "forecast_peak_kw": round(forecast_peak_kw, 2),
+            "current_load_kw": round(current_load_kw, precision),
+            "current_net_load_kw": round(current_net_load_kw, precision),
+            "renewable_generation_kw": round(renewable_generation_kw, precision),
+            "forecast_peak_kw": round(forecast_peak_kw, precision),
             "current_utilization_pct": current_utilization_pct,
             "net_utilization_pct": net_utilization_pct,
             "forecast_utilization_pct": forecast_utilization_pct,

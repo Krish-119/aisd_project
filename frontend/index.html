@@ -61,7 +61,7 @@
             <div class="col-xl-2 col-md-4 col-sm-6">
                 <div class="metric-card">
                     <div class="metric-title">
-                        <span>Forecast Peak (24h)</span>
+                        <span id="forecastPeakTitle">Forecast Peak (24h)</span>
                         <i class="fa-solid fa-wand-magic-sparkles text-purple" style="color: #c084fc;"></i>
                     </div>
                     <div class="metric-value" style="color: #c084fc;">
@@ -75,7 +75,7 @@
             <div class="col-xl-2 col-md-4 col-sm-6">
                 <div class="metric-card">
                     <div class="metric-title">
-                        <span>Transformer Capacity</span>
+                        <span id="capacityTitle">Transformer Capacity</span>
                         <i class="fa-solid fa-tower-broadcast text-warning"></i>
                     </div>
                     <div class="metric-value text-warning">
@@ -117,7 +117,7 @@
             <div class="col-xl-2 col-md-4 col-sm-6">
                 <div class="metric-card">
                     <div class="metric-title">
-                        <span>Substation Status</span>
+                        <span id="statusTitle">Substation Status</span>
                         <i class="fa-solid fa-shield-halved text-primary"></i>
                     </div>
                     <div class="mt-2">
@@ -135,7 +135,7 @@
                     <div class="card-header">
                         <div>
                             <i class="fa-solid fa-chart-area text-info me-2"></i>
-                            <span>Real-Time Electricity Consumption & XGBoost 24-Hour Forecast</span>
+                            <span id="demandChartTitle">Real-Time Electricity Consumption & XGBoost 24-Hour Forecast</span>
                         </div>
                         <small class="text-secondary">Historical actuals vs ML multi-step autoregressive projection</small>
                     </div>
@@ -146,8 +146,20 @@
             </div>
         </div>
 
+        <div id="labMeasurements" class="row g-4 mb-4 d-none">
+            <div class="col-12">
+                <div class="dashboard-card">
+                    <div class="card-header">Measured Device Readings</div>
+                    <div class="card-body">
+                        <div id="labMeasurementList" class="d-flex flex-wrap gap-3"></div>
+                        <div class="small text-secondary mt-2">Values come from energy-monitoring plugs. The capacity shown above is a software demo budget, not the plug's electrical rating.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Section E & F: PuLP Constrained Optimization Engine -->
-        <div class="row g-4 mb-4">
+        <div id="optimizationSection" class="row g-4 mb-4">
             <div class="col-lg-8">
                 <div class="dashboard-card">
                     <div class="card-header">
@@ -208,7 +220,7 @@
         <!-- Section D: Rescheduled Devices & Anomaly Tables -->
         <div class="row g-4 mb-4">
             <!-- Rescheduled Flexible Devices Table -->
-            <div class="col-lg-6">
+            <div id="scheduleColumn" class="col-lg-6">
                 <div class="dashboard-card">
                     <div class="card-header">
                         <div>
@@ -239,14 +251,14 @@
             </div>
 
             <!-- Anomaly Detection Table -->
-            <div class="col-lg-6">
+            <div id="anomalyColumn" class="col-lg-6">
                 <div class="dashboard-card">
                     <div class="card-header">
                         <div>
                             <i class="fa-solid fa-triangle-exclamation text-danger me-2"></i>
                             <span>Unusual Consumption & Anomaly Feed</span>
                         </div>
-                        <span class="badge bg-secondary">Scikit-Learn Isolation Forest</span>
+                        <span class="badge bg-secondary">Capacity rule + model when available</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
@@ -284,7 +296,7 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <p class="text-secondary small">The assistant validates hourly history, forecasts demand, checks a load schedule, and prepares it for human review. It never controls equipment.</p>
+                        <p id="agentIntro" class="text-secondary small">The assistant validates hourly history, forecasts demand, checks a load schedule, and prepares it for human review. It never controls equipment.</p>
                         <div id="agentStatus" class="alert alert-dark border-secondary mb-2" role="status">No recommendation requested.</div>
                         <div id="agentMetrics" class="small mb-2"></div>
                         <div id="agentWarnings" class="small text-warning mb-2"></div>

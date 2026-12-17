@@ -35,6 +35,12 @@ function setupEventListeners() {
         currentZoneId = event.target.value.trim() || "ZONE_EAST_01";
         event.target.value = currentZoneId;
         lastAutoOverloadKey = null;
+        lastLiveRecommendation = false;
+        document.getElementById("agentStatus").textContent = "Waiting for readings in this zone.";
+        document.getElementById("agentMetrics").textContent = "";
+        document.getElementById("agentWarnings").textContent = "";
+        document.getElementById("agentActions").replaceChildren();
+        document.getElementById("agentTrace").replaceChildren();
         fetchDashboardData();
     });
     
@@ -76,12 +82,19 @@ async function fetchDashboardData() {
         renderForecastChart(data);
         renderOptimizationChart(data.latest_optimization, data.grid_status.grid_capacity_kw);
         renderAnomaliesTable(data.recent_anomalies);
+        renderLabMeasurements(data);
         renderGridStatusBanner(data.grid_status);
         latestGridStatus = data.grid_status.status;
-        if (data.grid_status.status !== "CRITICAL_CURRENT_OVERLOAD" && lastLiveRecommendation && data.latest_reading) {
+        if (data.grid_status.status === "STALE_METER_DATA" && lastLiveRecommendation) {
+            const agentStatus = document.getElementById("agentStatus");
+            agentStatus.className = "alert alert-warning";
+            agentStatus.textContent = "Meter readings are stale. The actions below refer to the last measured overload.";
+        } else if (data.grid_status.status !== "CRITICAL_CURRENT_OVERLOAD" && lastLiveRecommendation && data.latest_reading) {
             const agentStatus = document.getElementById("agentStatus");
             agentStatus.className = "alert alert-success";
-            agentStatus.textContent = `Current load is ${data.latest_reading.consumption_kw.toFixed(1)} kW, below capacity. The actions below refer to the last overload.`;
+            const reading = data.latest_reading.consumption_kw;
+            const shown = data.zone_id.startsWith("LAB_") ? `${(reading * 1000).toFixed(1)} W` : `${reading.toFixed(1)} kW`;
+            agentStatus.textContent = `Current load is ${shown}, below capacity. The actions below refer to the last overload.`;
         }
         if (data.grid_status.status === "CRITICAL_CURRENT_OVERLOAD" && data.latest_reading) {
             const key = `${data.zone_id}:${data.latest_reading.id}`;
@@ -100,24 +113,52 @@ async function fetchDashboardData() {
 function updateOverviewCards(data) {
     const reading = data.latest_reading;
     const grid = data.grid_status;
+    const lab = data.zone_id.startsWith("LAB_");
+    document.getElementById("optimizationSection").classList.toggle("d-none", lab);
+    document.getElementById("scheduleColumn").classList.toggle("d-none", lab);
+    document.getElementById("anomalyColumn").className = lab ? "col-lg-12" : "col-lg-6";
+    document.getElementById("btnRunAgent").disabled = lab;
+    document.getElementById("agentCapacity").disabled = lab;
+    document.getElementById("demandChartTitle").textContent = lab ? "Measured Device Power (live)" : "Real-Time Electricity Consumption & XGBoost 24-Hour Forecast";
+    document.getElementById("agentIntro").textContent = lab
+        ? "Live measured-device readings trigger a budget alert and conditional balancing recommendation. No equipment is controlled."
+        : "The assistant validates hourly history, forecasts demand, checks a load schedule, and prepares it for human review. It never controls equipment.";
+    const show = (id, kw) => {
+        const element = document.getElementById(id);
+        element.innerText = lab ? (kw * 1000).toFixed(1) : kw.toFixed(1);
+        element.parentElement.querySelector(".metric-unit").textContent = lab ? "W" : "kW";
+    };
+    document.getElementById("capacityTitle").textContent = lab ? "Demo Power Budget" : "Transformer Capacity";
+    document.getElementById("statusTitle").textContent = lab ? "Lab Load Status" : "Substation Status";
+    document.getElementById("forecastPeakTitle").textContent = lab ? "24h Forecast" : "Forecast Peak (24h)";
 
     // 1. Current Consumption
     if (reading) {
-        document.getElementById("valCurrentDemand").innerText = reading.consumption_kw.toFixed(1);
-        document.getElementById("subCurrentDemand").innerText = `Voltage: ${reading.voltage_v || 230} V | PF: ${reading.power_factor || 0.95}`;
+        show("valCurrentDemand", reading.consumption_kw);
+        document.getElementById("subCurrentDemand").innerText = lab
+            ? (reading.is_simulated ? "Simulated lab reading" : "Measured power from connected plugs")
+            : `Voltage: ${reading.voltage_v || 230} V | PF: ${reading.power_factor || 0.95}`;
+    } else {
+        document.getElementById("valCurrentDemand").innerText = "--";
+        document.getElementById("subCurrentDemand").innerText = "Waiting for meter reading";
     }
 
     // 2. Forecast Peak
-    document.getElementById("valForecastPeak").innerText = grid.forecast_peak_kw.toFixed(1);
-    document.getElementById("subForecastPeak").innerText = `Peak Utilization: ${grid.forecast_utilization_pct.toFixed(1)}%`;
+    if (lab && !data.upcoming_forecasts.length) {
+        document.getElementById("valForecastPeak").innerText = "--";
+        document.getElementById("subForecastPeak").innerText = "Needs hourly measured history";
+    } else {
+        show("valForecastPeak", grid.forecast_peak_kw);
+        document.getElementById("subForecastPeak").innerText = `Peak Utilization: ${grid.forecast_utilization_pct.toFixed(1)}%`;
+    }
 
     // 3. Grid Capacity
-    document.getElementById("valGridCapacity").innerText = grid.grid_capacity_kw.toFixed(1);
-    document.getElementById("subGridCapacity").innerText = `Remaining Margin: ${grid.remaining_capacity_kw.toFixed(1)} kW`;
+    show("valGridCapacity", grid.grid_capacity_kw);
+    document.getElementById("subGridCapacity").innerText = `Remaining Margin: ${lab ? (grid.remaining_capacity_kw * 1000).toFixed(1) + " W" : grid.remaining_capacity_kw.toFixed(1) + " kW"}`;
 
     // 4. Renewable Generation
-    document.getElementById("valSolarGen").innerText = grid.renewable_generation_kw.toFixed(1);
-    document.getElementById("subSolarGen").innerText = `Net Grid Load: ${grid.current_net_load_kw.toFixed(1)} kW`;
+    show("valSolarGen", grid.renewable_generation_kw);
+    document.getElementById("subSolarGen").innerText = lab ? "No solar meter connected" : `Net Grid Load: ${grid.current_net_load_kw.toFixed(1)} kW`;
 
     // 5. Anomalies
     document.getElementById("valAnomaliesCount").innerText = data.total_anomalies_detected;
@@ -133,12 +174,30 @@ function updateOverviewCards(data) {
     );
 }
 
+function renderLabMeasurements(data) {
+    const lab = data.zone_id.startsWith("LAB_");
+    document.getElementById("labMeasurements").classList.toggle("d-none", !lab);
+    if (!lab) return;
+    const container = document.getElementById("labMeasurementList");
+    container.replaceChildren();
+    for (const reading of data.device_readings || []) {
+        const item = document.createElement("div");
+        item.className = "alert alert-dark border-secondary mb-0";
+        item.textContent = `${reading.name}: ${reading.power_w === null ? "waiting for reading" : reading.power_w.toFixed(1) + (reading.is_simulated ? " W simulated" : " W measured")}`;
+        container.appendChild(item);
+    }
+}
+
 function renderGridStatusBanner(grid) {
     const bannerElem = document.getElementById("gridAlertBanner");
     if (grid.overload_warning) {
         bannerElem.style.display = "block";
         bannerElem.className = "alert alert-danger alert-banner";
-        bannerElem.innerHTML = `<strong>⚠️ GRID OVERLOAD WARNING:</strong> ${grid.message}`;
+        bannerElem.innerHTML = `<strong>⚠️ ${grid.zone_id.startsWith("LAB_") ? "DEMO BUDGET EXCEEDED" : "GRID OVERLOAD WARNING"}:</strong> ${grid.message}`;
+    } else if (grid.status === "STALE_METER_DATA") {
+        bannerElem.style.display = "block";
+        bannerElem.className = "alert alert-warning alert-banner";
+        bannerElem.textContent = grid.message;
     } else if (grid.status === "CAUTION_HIGH_DEMAND") {
         bannerElem.style.display = "block";
         bannerElem.className = "alert alert-warning alert-banner";
@@ -149,22 +208,24 @@ function renderGridStatusBanner(grid) {
 }
 
 function renderForecastChart(data) {
+    const lab = data.zone_id.startsWith("LAB_");
+    const scale = lab ? 1000 : 1;
     const history = data.recent_consumption_history || [];
     const forecasts = data.upcoming_forecasts || [];
 
     const histX = history.map(r => r.timestamp);
-    const histY = history.map(r => r.consumption_kw);
+    const histY = history.map(r => r.consumption_kw * scale);
 
     const foreX = forecasts.map(f => f.timestamp);
-    const foreY = forecasts.map(f => f.predicted_demand_kw);
-    const upperY = forecasts.map(f => f.upper_bound_kw);
-    const lowerY = forecasts.map(f => f.lower_bound_kw);
+    const foreY = forecasts.map(f => f.predicted_demand_kw * scale);
+    const upperY = forecasts.map(f => f.upper_bound_kw * scale);
+    const lowerY = forecasts.map(f => f.lower_bound_kw * scale);
 
     // 1. Historical Actual Trace
     const traceHistory = {
         x: histX,
         y: histY,
-        name: 'Actual Consumption (kW)',
+        name: lab ? 'Measured Power (W)' : 'Actual Consumption (kW)',
         type: 'scatter',
         mode: 'lines+markers',
         line: { color: '#38bdf8', width: 2.5 },
@@ -210,7 +271,7 @@ function renderForecastChart(data) {
         title: false,
         height: 340,
         legend: { orientation: 'h', y: -0.2, x: 0.1 },
-        yaxis: { ...PLOT_THEME.yaxis, title: 'Power Demand (kW)' },
+        yaxis: { ...PLOT_THEME.yaxis, title: lab ? 'Measured Power (W)' : 'Power Demand (kW)' },
         xaxis: { ...PLOT_THEME.xaxis, title: 'Time' }
     };
 
@@ -323,7 +384,7 @@ function renderAnomaliesTable(anomalies) {
         return `
             <tr>
                 <td><small class="text-muted">${timeStr}</small></td>
-                <td><strong>${a.consumption_kw.toFixed(1)} kW</strong></td>
+                <td><strong>${currentZoneId.startsWith("LAB_") ? (a.consumption_kw * 1000).toFixed(1) + " W" : a.consumption_kw.toFixed(1) + " kW"}</strong></td>
                 <td>${a.anomaly_score.toFixed(2)}</td>
                 <td><span class="${badgeClass}">${a.severity}</span></td>
                 <td><small>${a.details || 'Out-of-pattern consumption'}</small></td>
@@ -401,7 +462,9 @@ async function runGridAgent(live = latestGridStatus === "CRITICAL_CURRENT_OVERLO
             ? (live ? "Live overload detected. Review balancing actions; operator approval required." : "Awaiting human approval. Review the recommendation before any operational use.")
             : `Workflow blocked: ${result.reason}`;
         if (live && result.required_reduction_kw !== undefined) {
-            metrics.textContent = `Current load: ${result.current_load_kw} kW; capacity: ${result.capacity_kw} kW; required reduction: ${result.required_reduction_kw} kW. Configured candidate power: ${result.candidate_power_kw} kW. `;
+            const lab = result.zone_id.startsWith("LAB_");
+            const power = (kw) => lab ? `${(kw * 1000).toFixed(1)} W` : `${kw} kW`;
+            metrics.textContent = `Current load: ${power(result.current_load_kw)}; capacity: ${power(result.capacity_kw)}; required reduction: ${power(result.required_reduction_kw)}. Configured candidate power: ${power(result.candidate_power_kw)}. `;
         }
         if (result.demand_shift) {
             metrics.textContent = `Demand pattern: ${result.demand_shift.status.replace(/_/g, " ")} (${result.demand_shift.average_change_pct}% versus the same hours yesterday). `;
