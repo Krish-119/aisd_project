@@ -353,12 +353,14 @@ async function runGridAgent() {
     const status = document.getElementById("agentStatus");
     const metrics = document.getElementById("agentMetrics");
     const warnings = document.getElementById("agentWarnings");
+    const actions = document.getElementById("agentActions");
     const trace = document.getElementById("agentTrace");
     button.disabled = true;
     status.className = "alert alert-info";
     status.textContent = "Checking readings, forecast, and schedule...";
     metrics.textContent = "";
     warnings.textContent = "";
+    actions.replaceChildren();
     trace.replaceChildren();
     try {
         const capacityText = document.getElementById("agentCapacity").value.trim();
@@ -384,6 +386,11 @@ async function runGridAgent() {
             metrics.textContent += `Proposed peak: ${opt.optimized_peak_kw} kW; estimated reduction: ${opt.peak_reduction_kw} kW; preparation time: ${result.duration_ms} ms. Device source: ${result.device_source}.`;
         }
         warnings.textContent = (result.warnings || []).join(" ");
+        for (const next of result.action_plan?.actions || []) {
+            const item = document.createElement("li");
+            item.textContent = `${next.action}${next.requires_human ? " (human review)" : ""}`;
+            actions.appendChild(item);
+        }
         for (const step of result.trace || []) {
             const item = document.createElement("li");
             item.textContent = `${step.step}: ${step.result}`;

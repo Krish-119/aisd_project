@@ -4,7 +4,7 @@
 The agent automates a bounded decision-support task: retrieve zone history, validate it, forecast 24 hours, propose a flexible-load schedule, verify constraints, and prepare a recommendation for human review. It does not send commands to meters, batteries, or other equipment.
 
 ## Architecture
-`POST /api/v1/agent/recommendation` invokes `GridOperationsAgent`. The workflow calls the SQLAlchemy repository, the existing XGBoost forecaster, and the PuLP optimizer in a fixed order. Each step records a compact trace and either proceeds or returns `blocked` with a reason. A verified result returns `awaiting_approval` and `approval_required: true`.
+`POST /api/v1/agent/recommendation` invokes `GridOperationsAgent` version 2.0. The workflow calls the SQLAlchemy repository, the existing XGBoost forecaster, and the PuLP optimizer. Each step records a compact trace and either proceeds or returns `blocked` with a reason. A verified result returns `awaiting_approval` and `approval_required: true`. A deterministic planner adds an `action_plan` with an outcome and operator next steps to every response.
 
 | Step | Tool | Gate |
 | --- | --- | --- |
@@ -12,9 +12,22 @@ The agent automates a bounded decision-support task: retrieve zone history, vali
 | Validate | Python checks | 168 readings, hourly spacing ±5 minutes, last reading at most 2 hours old, positive finite demand |
 | Detect change | Demand-shift check | Compare the latest 24 hours with the same hours one day earlier; require broad, sustained movement |
 | Forecast | DemandForecaster | Model ready; exactly 24 positive finite outputs |
+| Capacity precheck | Python checks | If forecast baseline alone exceeds capacity, stop before optimization |
 | Optimize | LoadOptimizer | Feasible result |
 | Verify | Python checks | Capacity, device power, energy, and operating windows |
 | Review | API response | Human approval required; no actuation endpoint |
+
+## Version 2 decisions
+
+| Situation | Outcome | Next step |
+| --- | --- | --- |
+| Missing, stale, or non-hourly readings | `invalid_history` | Obtain and validate 168 hourly readings |
+| Forecast baseline above available capacity | `capacity_shortfall` | Review capacity and demand; optimizer is skipped because flexible devices cannot remove baseline load |
+| No feasible or verified schedule | `no_feasible_schedule` or `invalid_schedule` | Review device constraints and optimizer output |
+| Verified schedule with stable demand | `schedule_review` | Human reviews device inventory and assumptions; continue monitoring |
+| Verified schedule with sustained demand change | `demand_shift_review` | Human reviews schedule and assesses newer measured data for model evaluation or retraining |
+
+The planner does not retrain a model, claim extra capacity, approve a schedule, or dispatch loads. `actions[].requires_human` identifies steps that need an operator. The dashboard displays these actions below the recommendation. The `capacity_kw` and `forecast_peak_kw` fields appear on capacity shortfall responses.
 
 ## Example
 ```powershell

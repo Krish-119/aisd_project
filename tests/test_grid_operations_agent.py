@@ -68,6 +68,45 @@ def test_verified_result_requires_human_approval():
     assert result["approval_required"] is True
     assert len(result["forecast"]) == 24
     assert result["trace"][-1]["step"] == "verify"
+    assert result["agent_version"] == "2.0"
+    assert result["action_plan"]["outcome"] == "schedule_review"
+    assert result["action_plan"]["actions"][0]["requires_human"] is True
+
+
+def test_sustained_change_adds_model_review_action():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+    readings = make_readings(now, timedelta(hours=1))
+    for reading in readings[-24:]:
+        reading.consumption_kw = 360.0
+    agent = GridOperationsAgent(FakeRepository(readings), FakeForecaster(), FakeOptimizer(), lambda: now)
+    result = agent.run("ZONE_TEST")
+    assert result["status"] == "awaiting_approval"
+    assert result["action_plan"]["outcome"] == "demand_shift_review"
+    assert any("retraining" in item["action"] for item in result["action_plan"]["actions"])
+
+
+def test_forecast_capacity_shortfall_skips_optimizer():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+
+    class HighForecaster(FakeForecaster):
+        def forecast_next_hours(self, history, horizon_hours):
+            forecast = super().forecast_next_hours(history, horizon_hours)
+            for hour in forecast:
+                hour["predicted_demand_kw"] = 650.0
+            return forecast
+
+    class NeverRunOptimizer(FakeOptimizer):
+        def optimize_schedule(self, *args, **kwargs):
+            raise AssertionError("optimizer should not run when baseline exceeds capacity")
+
+    agent = GridOperationsAgent(FakeRepository(make_readings(now, timedelta(hours=1))),
+                                HighForecaster(), NeverRunOptimizer(), lambda: now)
+    result = agent.run("ZONE_TEST")
+    assert result["status"] == "blocked"
+    assert result["action_plan"]["outcome"] == "capacity_shortfall"
+    assert result["forecast_peak_kw"] == 650.0
+    assert result["capacity_kw"] == 600.0
+    assert result["trace"][-1]["step"] == "capacity_precheck"
 
 
 def test_blocks_schedule_above_capacity():

@@ -8,6 +8,7 @@ import pandas as pd
 
 from app.repositories.energy_repository import EnergyRepository
 from app.services.demand_shift import detect_demand_shift
+from app.services.agent_action_plan import build_action_plan
 from ml.forecasting import DemandForecaster
 from optimization.load_optimizer import LoadOptimizer
 
@@ -25,15 +26,19 @@ class GridOperationsAgent:
         started = perf_counter()
         trace = []
         now = self._utc(self.clock())
+        stage = "input_capacity"
 
         def finish(status, reason, **extra):
+            plan = build_action_plan(status, stage, extra.get("demand_shift"), extra.get("device_source"))
             return {
+                "agent_version": "2.0",
                 "status": status,
                 "zone_id": zone_id,
                 "reason": reason,
                 "generated_at": now.isoformat(),
                 "duration_ms": round((perf_counter() - started) * 1000, 2),
                 "trace": trace,
+                "action_plan": plan,
                 **extra,
             }
 
@@ -42,6 +47,7 @@ class GridOperationsAgent:
             capacity = capacity_override if capacity_override is not None else zone.capacity_kw
             if not isfinite(capacity) or capacity <= 0:
                 return finish("blocked", "Grid capacity must be a positive finite number.")
+            stage = "history"
             readings = self.repo.get_recent_history(zone_id, limit=168)
             trace.append({"step": "retrieve_history", "result": f"{len(readings)} readings"})
             if len(readings) != 168:
@@ -58,7 +64,9 @@ class GridOperationsAgent:
             trace.append({"step": "detect_demand_shift", "result": demand_shift["status"]})
 
             if not self.forecaster.is_ready:
+                stage = "model"
                 return finish("blocked", "Forecast model is unavailable.")
+            stage = "forecast"
             history = pd.DataFrame({
                 "datetime": [r.timestamp for r in readings],
                 "consumption_kw": [r.consumption_kw for r in readings],
@@ -69,6 +77,17 @@ class GridOperationsAgent:
                 return finish("blocked", "Forecast output failed validation.")
             trace.append({"step": "forecast", "result": "24 hourly demand estimates"})
 
+            forecast_peak = max(baseline)
+            if forecast_peak > capacity + 0.05:
+                stage = "capacity"
+                trace.append({"step": "capacity_precheck", "result": "forecast baseline exceeds capacity"})
+                return finish(
+                    "blocked", "Forecast demand exceeds grid capacity before flexible devices are scheduled.",
+                    forecast=forecasts, demand_shift=demand_shift,
+                    capacity_kw=capacity, forecast_peak_kw=forecast_peak,
+                )
+
+            stage = "optimization"
             devices_orm = self.repo.get_zone_devices(zone_id)
             if devices_orm:
                 devices = [{
@@ -88,6 +107,7 @@ class GridOperationsAgent:
             if not result.get("is_feasible"):
                 return finish("blocked", result.get("message", "No feasible schedule."), forecast=forecasts, demand_shift=demand_shift)
 
+            stage = "verification"
             schedules = result.get("device_schedules", {})
             curve = result.get("optimized_load_curve", [])
             if len(curve) != 24 or any(not isfinite(v) or v > capacity + 0.05 for v in curve):
@@ -121,6 +141,7 @@ class GridOperationsAgent:
                 warnings=warnings, demand_shift=demand_shift, approval_required=True,
             )
         except Exception as exc:
+            stage = "error"
             logger.exception("Grid operations workflow failed for zone %s", zone_id)
             trace.append({"step": "error", "result": type(exc).__name__})
             return finish("blocked", "Workflow failed; inspect server logs.")
