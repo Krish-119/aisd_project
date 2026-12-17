@@ -85,14 +85,15 @@ class AnomalyResponse(BaseModel):
 class AnomalyCheckRequest(BaseModel):
     consumption_kw: float = Field(gt=0.0)
     timestamp: Optional[datetime] = None
+    zone_id: str = "ZONE_EAST_01"
 
 
 class AnomalyCheckResponse(BaseModel):
     is_anomaly: bool
     anomaly_score: float
     severity: str
-    expected_mean_kw: float
-    z_score: float
+    expected_mean_kw: Optional[float] = None
+    z_score: Optional[float] = None
     details: str
 
 

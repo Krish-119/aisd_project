@@ -38,7 +38,7 @@ This is a working web application that demonstrates a complete intelligent energ
 | Stage | What happens |
 |-------|-------------|
 | **Ingest** | A smart meter simulator sends realistic electricity readings every 2 seconds to a FastAPI REST endpoint |
-| **Detect** | Each reading is instantly scored by an Isolation Forest anomaly detector; spikes are flagged |
+| **Detect** | Each reading is checked against zone capacity; the Isolation Forest also scores unusual patterns when its model is available |
 | **Forecast** | An XGBoost model predicts the next 24 hours of electricity demand using 17 time-series features |
 | **Grid Check** | Predicted peak demand is compared against the substation's capacity limit (600 kW) |
 | **Optimize** | A PuLP linear programming model reschedules flexible loads (HVAC, EV chargers, etc.) to reduce peak demand |

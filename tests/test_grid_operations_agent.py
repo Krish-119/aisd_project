@@ -141,6 +141,7 @@ def test_live_overload_recommends_required_reduction_without_hourly_history():
     assert result["action_plan"]["outcome"] == "live_overload"
     assert all(item["requires_human"] for item in result["action_plan"]["actions"])
     assert "optimization" not in result
+    assert any("insufficient" in item["action"] for item in result["action_plan"]["actions"])
 
 
 def test_live_overload_rejects_stale_reading():
@@ -154,3 +155,26 @@ def test_live_overload_rejects_stale_reading():
     result = agent.run_live_overload("ZONE_TEST")
     assert result["status"] == "blocked"
     assert "stale" in result["reason"]
+
+
+def test_live_plan_changes_with_overload_size():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+
+    class VariableRepository(FakeRepository):
+        load = 700.0
+
+        def get_latest_reading(self, zone_id):
+            return SimpleNamespace(timestamp=now, consumption_kw=self.load)
+
+        def get_zone_devices(self, zone_id):
+            return [SimpleNamespace(name=name, is_flexible=True, power_kw=power, priority=3)
+                    for name, power in (("EV", 80.0), ("Pump", 50.0), ("Cooling", 60.0), ("Battery", 40.0))]
+
+    repo = VariableRepository([])
+    agent = GridOperationsAgent(repo, FakeForecaster(), FakeOptimizer(), lambda: now)
+    first = agent.run_live_overload("ZONE_TEST")
+    repo.load = 740.0
+    second = agent.run_live_overload("ZONE_TEST")
+    assert first["required_reduction_kw"] == 100.0
+    assert second["required_reduction_kw"] == 140.0
+    assert first["action_plan"]["actions"] != second["action_plan"]["actions"]

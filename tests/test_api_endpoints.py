@@ -54,6 +54,17 @@ def test_consumption_validation_rejects_negative_load(client):
     assert res.status_code == 422
 
 
+def test_capacity_overload_is_recorded_even_without_statistical_model(client):
+    zone = "ZONE_CAPACITY_ALERT_TEST"
+    response = client.post("/api/v1/energy/consumption", json={
+        "zone_id": zone, "consumption_kw": 700.0, "is_simulated": True,
+    })
+    assert response.status_code == 201
+    assert response.json()["is_anomaly"] is True
+    alerts = client.get(f"/api/v1/anomalies?zone_id={zone}").json()
+    assert any(alert["consumption_kw"] == 700.0 for alert in alerts)
+
+
 def test_grid_status_endpoint(client):
     """GET /api/v1/grid/status returns complete headroom analysis."""
     res = client.get("/api/v1/grid/status?zone_id=ZONE_EAST_01")

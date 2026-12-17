@@ -23,27 +23,38 @@ def ingest_reading(
 ):
     repo = EnergyRepository(db)
     timestamp = payload.timestamp or datetime.utcnow()
+    zone = repo.get_or_create_zone(payload.zone_id)
 
     # Real-Time Anomaly Inference
     is_anomaly = False
     anomaly_score = 0.0
+    model_result = None
     if anomaly_detector.is_ready:
         try:
-            eval_res = anomaly_detector.evaluate_reading(payload.consumption_kw, timestamp)
-            is_anomaly = eval_res["is_anomaly"]
-            anomaly_score = eval_res["anomaly_score"]
-
-            if is_anomaly:
-                repo.record_anomaly(
-                    zone_id=payload.zone_id,
-                    timestamp=timestamp,
-                    consumption_kw=payload.consumption_kw,
-                    anomaly_score=anomaly_score,
-                    severity=eval_res["severity"],
-                    details=eval_res["details"],
-                )
+            model_result = anomaly_detector.evaluate_reading(payload.consumption_kw, timestamp)
         except Exception:
-            pass  # Fail safely without blocking meter ingestion
+            model_result = None  # Capacity check remains available if inference fails.
+
+    capacity_overload = payload.consumption_kw > zone.capacity_kw
+    if capacity_overload:
+        is_anomaly = True
+        anomaly_score = round((payload.consumption_kw - zone.capacity_kw) / zone.capacity_kw, 4)
+        severity = "HIGH"
+        details = "Capacity-rule alert: load exceeds the zone rating; statistical model result is separate."
+    elif model_result and model_result["is_anomaly"]:
+        is_anomaly = True
+        anomaly_score = model_result["anomaly_score"]
+        severity = model_result["severity"]
+        details = model_result["details"]
+    if is_anomaly:
+        repo.record_anomaly(
+            zone_id=payload.zone_id,
+            timestamp=timestamp,
+            consumption_kw=payload.consumption_kw,
+            anomaly_score=anomaly_score,
+            severity=severity,
+            details=details,
+        )
 
     reading = repo.create_reading(
         zone_id=payload.zone_id,

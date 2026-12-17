@@ -39,7 +39,7 @@ For a repeatable live demo, start the API and run in another terminal:
 .\.venv\Scripts\python.exe simulator\smart_meter.py --zone ZONE_EAST_01 --interval 2 --anomaly-every 0 --overload-every 15 --overload-duration 3 --overload-kw 700
 ```
 
-Every 15 readings, the simulator sends three consecutive 700 kW values, long enough for dashboard polling to show the overload and its agent recommendation. This is simulated demand. The anomaly counter is separate from capacity overload detection and may remain zero if its model is unavailable. The seeded devices in `ZONE_EAST_01` are illustrative and must be checked before any operational use.
+Every 15 readings, the simulator sends three consecutive high-load values near 700 kW, long enough for dashboard polling to show the overload and its agent recommendation. The value varies by up to 40 kW between overload events, so the required reduction and candidate selection can change. This is simulated demand. A capacity breach is recorded as a capacity-rule alert even if the statistical anomaly model is unavailable; the alert details identify that method. The seeded devices in `ZONE_EAST_01` are illustrative and must be checked before any operational use.
 
 ## Example
 ```powershell

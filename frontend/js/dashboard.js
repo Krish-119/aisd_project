@@ -10,6 +10,7 @@ let isOptimizationRunning = false;
 let latestGridStatus = null;
 let agentRunning = false;
 let lastAutoOverloadKey = null;
+let lastLiveRecommendation = false;
 
 // Color palette matching dark theme
 const PLOT_THEME = {
@@ -77,6 +78,11 @@ async function fetchDashboardData() {
         renderAnomaliesTable(data.recent_anomalies);
         renderGridStatusBanner(data.grid_status);
         latestGridStatus = data.grid_status.status;
+        if (data.grid_status.status !== "CRITICAL_CURRENT_OVERLOAD" && lastLiveRecommendation && data.latest_reading) {
+            const agentStatus = document.getElementById("agentStatus");
+            agentStatus.className = "alert alert-success";
+            agentStatus.textContent = `Current load is ${data.latest_reading.consumption_kw.toFixed(1)} kW, below capacity. The actions below refer to the last overload.`;
+        }
         if (data.grid_status.status === "CRITICAL_CURRENT_OVERLOAD" && data.latest_reading) {
             const key = `${data.zone_id}:${data.latest_reading.id}`;
             if (key !== lastAutoOverloadKey && !agentRunning) {
@@ -350,6 +356,7 @@ async function triggerOptimization() {
         }
 
         const result = await response.json();
+        lastLiveRecommendation = live && result.status === "awaiting_approval";
         renderOptimizationChart(result, 600.0);
         await fetchDashboardData();
     } catch (err) {

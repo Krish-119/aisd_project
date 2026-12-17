@@ -27,13 +27,18 @@ def get_anomalies(
 
 
 @router.post("/check", response_model=AnomalyCheckResponse)
-def check_anomaly_on_the_fly(payload: AnomalyCheckRequest):
-    if not detector.is_ready:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Anomaly detector model is not trained/ready."
+def check_anomaly_on_the_fly(payload: AnomalyCheckRequest, db: Session = Depends(get_db)):
+    capacity = EnergyRepository(db).get_or_create_zone(payload.zone_id).capacity_kw
+    if payload.consumption_kw > capacity:
+        return AnomalyCheckResponse(
+            is_anomaly=True, anomaly_score=round((payload.consumption_kw - capacity) / capacity, 4),
+            severity="HIGH", details="Capacity-rule alert: load exceeds the zone rating; statistical model result is separate.",
         )
-
+    if not detector.is_ready:
+        return AnomalyCheckResponse(
+            is_anomaly=False, anomaly_score=0.0, severity="NORMAL",
+            details="No capacity breach. Statistical anomaly model is unavailable.",
+        )
     ts = payload.timestamp or datetime.now(timezone.utc)
     res = detector.evaluate_reading(payload.consumption_kw, ts)
     return AnomalyCheckResponse(**res)

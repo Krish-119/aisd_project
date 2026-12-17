@@ -1,5 +1,6 @@
 """Bounded, auditable grid-operations agent. It recommends; it never dispatches loads."""
 from datetime import datetime, timezone
+from itertools import combinations
 from math import isfinite
 import logging
 from time import perf_counter
@@ -61,8 +62,20 @@ class GridOperationsAgent:
             trace.append({"step": "identify_flexible_loads", "result": f"{len(candidates)} configured candidates"})
             actions = [f"Confirm the overload reading and reduce net demand by at least {reduction:.2f} kW."]
             if candidates:
-                names = ", ".join(f"{item['name']} ({item['power_kw']:.0f} kW)" for item in candidates)
-                actions.append(f"Candidate flexible loads: {names}.")
+                if len(devices) <= 16:
+                    options = (group for size in range(1, len(devices) + 1) for group in combinations(devices, size)
+                               if sum(d.power_kw for d in group) >= reduction)
+                    selected = min(options, key=lambda group: (sum(d.power_kw for d in group),
+                                                                sum(5 - getattr(d, "priority", 3) for d in group)), default=())
+                else:
+                    selected = []
+                    for device in sorted(devices, key=lambda d: (-getattr(d, "priority", 3), d.power_kw)):
+                        selected.append(device)
+                        if sum(d.power_kw for d in selected) >= reduction:
+                            break
+                if selected:
+                    names = ", ".join(f"{d.name} ({d.power_kw:.0f} kW)" for d in selected)
+                    actions.append(f"If running and safe to defer, review these candidates first: {names}. Their combined rated power meets the {reduction:.2f} kW target on paper.")
                 actions.append("Check which configured flexible loads are actually running, then defer or curtail eligible loads with operator approval. Their listed power is only a potential reduction.")
                 if possible < reduction:
                     actions.append("Configured flexible load power is insufficient even if every candidate is running; arrange additional supply or other demand reduction.")
