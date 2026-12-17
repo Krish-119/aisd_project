@@ -894,6 +894,8 @@ For a recorded-data replay and changing-demand demonstration, follow [docs/CHANG
 
 The Grid Operations Assistant provides a bounded, custom agent workflow. It retrieves recent readings, validates hourly data, generates a 24-hour demand forecast, runs constrained load optimization, verifies the proposed schedule, and presents an approval-ready recommendation in the dashboard. It never sends commands to equipment.
 
+For a continuous live demonstration, run the smart-meter simulator with `--zone ZONE_EAST_01 --interval 2 --anomaly-every 0 --overload-every 15 --overload-duration 3 --overload-kw 700`. The dashboard refreshes automatically and calls the live overload agent when a new reading exceeds capacity. It displays the minimum required reduction and conditional flexible-load candidates for operator review. See [docs/AGENTIC_WORKFLOW.md](docs/AGENTIC_WORKFLOW.md). This live response is separate from the 24-hour forecast workflow.
+
 Use the **Prepare recommendation** button or call `POST /api/v1/agent/recommendation` with `{"zone_id":"ZONE_EAST_01"}`. The result is either `blocked` with a reason or `awaiting_approval` with forecast, schedule, warnings, execution trace, and run duration. The default two-second simulator readings are intentionally rejected as hourly forecast history.
 
 The architecture, tools, safety checks, human review procedure, automation opportunities, and performance measurement plan are documented in [docs/AGENTIC_WORKFLOW.md](docs/AGENTIC_WORKFLOW.md). No measured improvement is claimed until a benchmark is performed.

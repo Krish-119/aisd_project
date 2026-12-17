@@ -121,3 +121,36 @@ def test_blocks_schedule_above_capacity():
     agent = GridOperationsAgent(FakeRepository(make_readings(now, timedelta(hours=1))),
                                 FakeForecaster(), BadOptimizer(), lambda: now)
     assert agent.run("ZONE_TEST")["status"] == "blocked"
+
+
+def test_live_overload_recommends_required_reduction_without_hourly_history():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+
+    class LiveRepository(FakeRepository):
+        def get_latest_reading(self, zone_id):
+            return SimpleNamespace(timestamp=now, consumption_kw=700.0)
+
+        def get_zone_devices(self, zone_id):
+            return [SimpleNamespace(name="EV charging", is_flexible=True, power_kw=40.0)]
+
+    agent = GridOperationsAgent(LiveRepository([]), FakeForecaster(), FakeOptimizer(), lambda: now)
+    result = agent.run_live_overload("ZONE_TEST")
+    assert result["status"] == "awaiting_approval"
+    assert result["required_reduction_kw"] == 100.0
+    assert result["candidate_power_kw"] == 40.0
+    assert result["action_plan"]["outcome"] == "live_overload"
+    assert all(item["requires_human"] for item in result["action_plan"]["actions"])
+    assert "optimization" not in result
+
+
+def test_live_overload_rejects_stale_reading():
+    now = datetime(2026, 12, 10, 12, tzinfo=timezone.utc)
+
+    class StaleRepository(FakeRepository):
+        def get_latest_reading(self, zone_id):
+            return SimpleNamespace(timestamp=now - timedelta(minutes=10), consumption_kw=700.0)
+
+    agent = GridOperationsAgent(StaleRepository([]), FakeForecaster(), FakeOptimizer(), lambda: now)
+    result = agent.run_live_overload("ZONE_TEST")
+    assert result["status"] == "blocked"
+    assert "stale" in result["reason"]

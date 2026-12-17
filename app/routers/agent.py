@@ -20,3 +20,10 @@ def create_recommendation(payload: AgentRunRequest, db: Session = Depends(get_db
     """Plan, execute and verify a recommendation. Never actuates equipment."""
     agent = GridOperationsAgent(EnergyRepository(db))
     return agent.run(payload.zone_id, payload.grid_capacity_kw)
+
+
+@router.post("/live-overload")
+def create_live_overload_recommendation(payload: AgentRunRequest, db: Session = Depends(get_db)):
+    """Triage a fresh overload for operator review; never dispatch equipment."""
+    agent = GridOperationsAgent(EnergyRepository(db))
+    return agent.run_live_overload(payload.zone_id)

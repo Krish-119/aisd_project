@@ -22,6 +22,62 @@ class GridOperationsAgent:
         self.optimizer = optimizer or LoadOptimizer()
         self.clock = clock or (lambda: datetime.now(timezone.utc))
 
+    def run_live_overload(self, zone_id: str) -> dict:
+        """Triage a fresh overload reading without requiring hourly forecast history."""
+        now = self._utc(self.clock())
+        trace = []
+
+        def response(status, reason, actions, **extra):
+            return {
+                "agent_version": "2.1", "status": status, "zone_id": zone_id,
+                "reason": reason, "generated_at": now.isoformat(), "trace": trace,
+                "approval_required": status == "awaiting_approval",
+                "action_plan": {"outcome": "live_overload" if status == "awaiting_approval" else "live_check_blocked",
+                                "actions": [{"action": action, "requires_human": True} for action in actions]},
+                **extra,
+            }
+
+        try:
+            zone = self.repo.get_or_create_zone(zone_id)
+            reading = self.repo.get_latest_reading(zone_id)
+            trace.append({"step": "retrieve_latest", "result": "reading found" if reading else "missing"})
+            if reading is None:
+                return response("blocked", "No meter reading is available.", ["Check the meter stream and retry."])
+            age = (now - self._utc(reading.timestamp)).total_seconds()
+            if age < -300 or age > 300 or not isfinite(reading.consumption_kw):
+                return response("blocked", "Latest reading is stale or invalid.", ["Check meter time and data quality."])
+            capacity = float(zone.capacity_kw)
+            if not isfinite(capacity) or capacity <= 0:
+                return response("blocked", "Zone capacity is invalid.", ["Verify the rated grid capacity."])
+            load = float(reading.consumption_kw)
+            trace.append({"step": "capacity_check", "result": f"{load:.2f} kW vs {capacity:.2f} kW"})
+            if load <= capacity:
+                return response("blocked", "Latest load does not exceed capacity.", ["Continue monitoring incoming readings."], current_load_kw=load, capacity_kw=capacity)
+
+            reduction = round(load - capacity, 2)
+            devices = [d for d in self.repo.get_zone_devices(zone_id) if d.is_flexible and isfinite(d.power_kw) and d.power_kw > 0]
+            candidates = [{"name": d.name, "power_kw": round(d.power_kw, 2)} for d in devices]
+            possible = round(sum(d["power_kw"] for d in candidates), 2)
+            trace.append({"step": "identify_flexible_loads", "result": f"{len(candidates)} configured candidates"})
+            actions = [f"Confirm the overload reading and reduce net demand by at least {reduction:.2f} kW."]
+            if candidates:
+                names = ", ".join(f"{item['name']} ({item['power_kw']:.0f} kW)" for item in candidates)
+                actions.append(f"Candidate flexible loads: {names}.")
+                actions.append("Check which configured flexible loads are actually running, then defer or curtail eligible loads with operator approval. Their listed power is only a potential reduction.")
+                if possible < reduction:
+                    actions.append("Configured flexible load power is insufficient even if every candidate is running; arrange additional supply or other demand reduction.")
+            else:
+                actions.append("No verified flexible devices are configured for this zone. Identify controllable loads or arrange additional supply.")
+            actions.append("Recheck the next meter reading after any approved intervention.")
+            return response("awaiting_approval", "Live overload detected; operator action required.", actions,
+                            current_load_kw=load, capacity_kw=capacity, required_reduction_kw=reduction,
+                            candidate_flexible_loads=candidates, candidate_power_kw=possible,
+                            warnings=["Configured devices may be illustrative. Candidate power does not prove a device is running or can be curtailed. No equipment command was sent."])
+        except Exception:
+            logger.exception("Live overload workflow failed for zone %s", zone_id)
+            trace.append({"step": "error", "result": "workflow failure"})
+            return response("blocked", "Live overload workflow failed; inspect server logs.", ["Investigate the workflow error."])
+
     def run(self, zone_id: str, capacity_override: float | None = None) -> dict:
         started = perf_counter()
         trace = []

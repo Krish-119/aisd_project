@@ -7,6 +7,9 @@ const API_BASE = window.location.origin + "/api/v1";
 let currentZoneId = "ZONE_EAST_01";
 let autoRefreshTimer = null;
 let isOptimizationRunning = false;
+let latestGridStatus = null;
+let agentRunning = false;
+let lastAutoOverloadKey = null;
 
 // Color palette matching dark theme
 const PLOT_THEME = {
@@ -26,10 +29,11 @@ document.addEventListener("DOMContentLoaded", () => {
 function setupEventListeners() {
     document.getElementById("btnRunOptimization").addEventListener("click", triggerOptimization);
     document.getElementById("btnRefreshNow").addEventListener("click", fetchDashboardData);
-    document.getElementById("btnRunAgent").addEventListener("click", runGridAgent);
+    document.getElementById("btnRunAgent").addEventListener("click", () => runGridAgent());
     document.getElementById("agentZone").addEventListener("change", (event) => {
         currentZoneId = event.target.value.trim() || "ZONE_EAST_01";
         event.target.value = currentZoneId;
+        lastAutoOverloadKey = null;
         fetchDashboardData();
     });
     
@@ -72,6 +76,14 @@ async function fetchDashboardData() {
         renderOptimizationChart(data.latest_optimization, data.grid_status.grid_capacity_kw);
         renderAnomaliesTable(data.recent_anomalies);
         renderGridStatusBanner(data.grid_status);
+        latestGridStatus = data.grid_status.status;
+        if (data.grid_status.status === "CRITICAL_CURRENT_OVERLOAD" && data.latest_reading) {
+            const key = `${data.zone_id}:${data.latest_reading.id}`;
+            if (key !== lastAutoOverloadKey && !agentRunning) {
+                lastAutoOverloadKey = key;
+                runGridAgent(true);
+            }
+        }
         document.getElementById("connectionStatus").innerHTML = '<span class="pulse-dot"></span> LIVE CONNECTED';
     } catch (err) {
         console.error("Dashboard data fetch failed:", err);
@@ -349,7 +361,9 @@ async function triggerOptimization() {
     }
 }
 
-async function runGridAgent() {
+async function runGridAgent(live = latestGridStatus === "CRITICAL_CURRENT_OVERLOAD") {
+    if (agentRunning) return;
+    agentRunning = true;
     const button = document.getElementById("btnRunAgent");
     const status = document.getElementById("agentStatus");
     const metrics = document.getElementById("agentMetrics");
@@ -358,7 +372,7 @@ async function runGridAgent() {
     const trace = document.getElementById("agentTrace");
     button.disabled = true;
     status.className = "alert alert-info";
-    status.textContent = "Checking readings, forecast, and schedule...";
+    status.textContent = live ? "Checking live overload and flexible loads..." : "Checking readings, forecast, and schedule...";
     metrics.textContent = "";
     warnings.textContent = "";
     actions.replaceChildren();
@@ -367,7 +381,7 @@ async function runGridAgent() {
         const capacityText = document.getElementById("agentCapacity").value.trim();
         const capacity = capacityText ? Number(capacityText) : null;
         if (capacityText && (!Number.isFinite(capacity) || capacity <= 0)) throw new Error("Enter a positive capacity in kW.");
-        const response = await fetch(`${API_BASE}/agent/recommendation`, {
+        const response = await fetch(`${API_BASE}/agent/${live ? "live-overload" : "recommendation"}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ zone_id: currentZoneId, grid_capacity_kw: capacity })
@@ -377,8 +391,11 @@ async function runGridAgent() {
         status.className = result.status === "awaiting_approval"
             ? "alert alert-warning" : "alert alert-secondary";
         status.textContent = result.status === "awaiting_approval"
-            ? "Awaiting human approval. Review the recommendation before any operational use."
+            ? (live ? "Live overload detected. Review balancing actions; operator approval required." : "Awaiting human approval. Review the recommendation before any operational use.")
             : `Workflow blocked: ${result.reason}`;
+        if (live && result.required_reduction_kw !== undefined) {
+            metrics.textContent = `Current load: ${result.current_load_kw} kW; capacity: ${result.capacity_kw} kW; required reduction: ${result.required_reduction_kw} kW. Configured candidate power: ${result.candidate_power_kw} kW. `;
+        }
         if (result.demand_shift) {
             metrics.textContent = `Demand pattern: ${result.demand_shift.status.replace(/_/g, " ")} (${result.demand_shift.average_change_pct}% versus the same hours yesterday). `;
         }
@@ -402,5 +419,6 @@ async function runGridAgent() {
         status.textContent = `Unable to prepare recommendation: ${error.message}`;
     } finally {
         button.disabled = false;
+        agentRunning = false;
     }
 }

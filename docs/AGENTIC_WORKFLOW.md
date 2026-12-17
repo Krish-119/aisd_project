@@ -29,6 +29,18 @@ The agent automates a bounded decision-support task: retrieve zone history, vali
 
 The planner does not retrain a model, claim extra capacity, approve a schedule, or dispatch loads. `actions[].requires_human` identifies steps that need an operator. The dashboard displays these actions below the recommendation. The `capacity_kw` and `forecast_peak_kw` fields appear on capacity shortfall responses.
 
+## Continuous simulator and live overload response
+
+The smart-meter simulator can send readings continuously. The dashboard refreshes every three seconds and, on a new `CRITICAL_CURRENT_OVERLOAD` reading, automatically calls `POST /api/v1/agent/live-overload`. This short workflow checks reading freshness (five minutes), compares current load with the zone capacity, calculates the minimum reduction, and lists configured flexible loads as **conditional candidates**. It works without 168 hourly readings. It does not know which loads are currently on, dispatch equipment, or claim the reduction is achievable. An operator must verify and approve an intervention. The existing `/recommendation` endpoint remains the separate 24-hour forecast and PuLP scheduling workflow.
+
+For a repeatable live demo, start the API and run in another terminal:
+
+```powershell
+.\.venv\Scripts\python.exe simulator\smart_meter.py --zone ZONE_EAST_01 --interval 2 --anomaly-every 0 --overload-every 15 --overload-duration 3 --overload-kw 700
+```
+
+Every 15 readings, the simulator sends three consecutive 700 kW values, long enough for dashboard polling to show the overload and its agent recommendation. This is simulated demand. The anomaly counter is separate from capacity overload detection and may remain zero if its model is unavailable. The seeded devices in `ZONE_EAST_01` are illustrative and must be checked before any operational use.
+
 ## Example
 ```powershell
 Invoke-RestMethod -Uri http://127.0.0.1:8000/api/v1/agent/recommendation -Method Post -ContentType application/json -Body '{"zone_id":"ZONE_EAST_01"}'
