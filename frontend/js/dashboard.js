@@ -107,6 +107,7 @@ function updateOverviewCards(data) {
 
     // 6. Status Badge
     const statusElem = document.getElementById("gridStatusBadge");
+    document.getElementById("gridStatusZone").textContent = `Zone: ${data.zone_id}`;
     statusElem.innerText = grid.status.replace(/_/g, " ");
     statusElem.className = "status-badge " + (
         grid.status === "NORMAL" ? "badge-normal" :
